@@ -116,7 +116,8 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 - **Build (`vite.config.ts`):** Standard Vite + `@vitejs/plugin-react` build producing static assets in `dist/`, copying `public/` verbatim (including `public/CNAME` and `public/sounds/`).
 - **CI & Publish (`.github/workflows/ci-deploy.yml`):**
   - Triggers on pushes and pull requests to `main`, plus manual `workflow_dispatch`.
-  - `checks` job runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm test` (Vitest), `npm run format:check` (Prettier), `npm run build`, `npm run check:size` (500 KiB per-file budget), verifies `dist/CNAME` exists, and uploads `dist/` as an artifact.
+  - `checks` job runs `npm ci`, `npm audit --omit=dev --audit-level=moderate`, `npm audit --audit-level=high`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm run test:coverage` (Vitest V8 thresholds), `npm run format:check` (Prettier), `npm run build`, `npm run check:size` (500 KiB per-file budget), verifies `dist/CNAME`, installs Chromium, and runs `npm run test:e2e` (Playwright).
+  - Additional security workflows: `.github/workflows/codeql.yml` (CodeQL SAST for `javascript-typescript`) and `.github/workflows/dependency-review.yml` (PR dependency review failing on `moderate`+).
   - `deploy` job runs only on `main` (non-PR) after `checks` succeeds, downloads `dist/`, and publishes to the `gh-pages` branch via `peaceiris/actions-gh-pages@v4`.
 - **PWA shell:** `public/manifest.webmanifest` and `public/sw.js` (registered in production from `src/main.tsx`) provide installability and offline caching for same-origin shell assets without intercepting external map tiles or analytics.
 

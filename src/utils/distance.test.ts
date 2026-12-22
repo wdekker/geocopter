@@ -170,5 +170,21 @@ describe('distance utilities', () => {
             expect(res.nearestLng).toBe(1);
             expect(res.distanceKm).toBeGreaterThan(110);
         });
+
+        it('handles zero-length segments and multi-wrap longitudes cleanly', () => {
+            expect(normalizeLngToReference(-540, 0)).toBeCloseTo(-180, 4);
+            expect(normalizeLngToReference(540, 0)).toBeCloseTo(180, 4);
+            expect(
+                isPointNearLineSegments(
+                    0,
+                    0,
+                    [
+                        [0, 0],
+                        [0, 0],
+                    ],
+                    1,
+                ),
+            ).toBe(true);
+        });
     });
 });

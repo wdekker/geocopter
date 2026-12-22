@@ -64,13 +64,14 @@ The original C64 game sparked fierce geographic competitions in school classroom
 
 ## Quality Checks & Deployment
 
-Run the full local verification suite (lint, typecheck, dataset/i18n validation, unit tests, formatting, production build, and asset size budget):
+Run the full local verification suite (lint, typecheck, dataset/i18n validation, unit tests with coverage, formatting, production build, and asset size budget) plus browser E2E tests:
 
 ```bash
 npm run check
+npm run test:e2e
 ```
 
-Every push and pull request to `main` runs the same checks via GitHub Actions (`.github/workflows/ci-deploy.yml`). Merges to `main` automatically deploy `dist/` to the `gh-pages` branch once all checks pass.
+Every push and pull request to `main` runs the same checks via GitHub Actions (`.github/workflows/ci-deploy.yml`), including `npm audit` dependency checks, Playwright E2E tests, CodeQL SAST (`.github/workflows/codeql.yml`), and PR dependency review (`.github/workflows/dependency-review.yml`). Merges to `main` automatically deploy `dist/` to the `gh-pages` branch once all checks pass.
 
 ## Project Documentation
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System overview, state machine, geospatial engine, and data pipeline

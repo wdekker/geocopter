@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, Typecheck, Data, Tests & Build
+    name: Quality, Security, Tests, E2E & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,6 +31,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Audit all dependencies (high/critical)
+        run: npm audit --audit-level=high
+
       - name: Run ESLint
         run: npm run lint
 
@@ -40,8 +46,8 @@ jobs:
       - name: Validate datasets and translations
         run: npm run check:data
 
-      - name: Run unit tests
-        run: npm test
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
 
       - name: Check formatting
         run: npm run format:check
@@ -54,6 +60,20 @@ jobs:
 
       - name: Verify custom domain CNAME
         run: test -f dist/CNAME
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E browser tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
 
       - name: Upload built site artifact
         uses: actions/upload-artifact@v4

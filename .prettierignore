@@ -2,5 +2,8 @@ dist
 node_modules
 public
 src/data/regions
+coverage
+playwright-report
+test-results
 package-lock.json
 *.md

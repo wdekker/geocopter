@@ -22,23 +22,30 @@
 | `npm run format` | Format repository files with Prettier |
 | `npm run format:check` | Check Prettier formatting without modifying files |
 | `npm test` | Run Vitest unit tests (`src/**/*.test.ts`) |
+| `npm run test:coverage` | Run Vitest unit tests with V8 coverage & thresholds |
+| `npm run test:e2e` | Run Playwright browser E2E tests (`e2e/*.spec.ts`) against `dist/` |
 | `npm run build` | Typecheck + Vite production build into `dist/` |
-| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `test` + `format:check` + `build` + `check:size` |
+| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `test:coverage` + `format:check` + `build` + `check:size` |
 | `npm run preview` | Preview production `dist/` bundle locally |
 | `node scripts/fetch_osm.mjs [--dry-run] <region.ts>` | Refresh OpenStreetMap boundaries for a region file |
 | `npm run generate:sounds` | Regenerate procedural `.wav` assets in `public/sounds/` |
 
 ## Tech Stack & Repository Structure
 
-- **Runtime:** React 19, TypeScript 5.9, Vite 5, Leaflet 1.9 + React-Leaflet 5
-- **Tooling:** ESLint 9 (`typescript-eslint`, `eslint-plugin-react-hooks` v7, `eslint-plugin-react-refresh`), Vitest 2, CSS Modules, GitHub Actions -> `gh-pages`
+- **Runtime:** React 19, TypeScript 5.9, Vite 8, Leaflet 1.9 + React-Leaflet 5
+- **Tooling:** ESLint 9 (`typescript-eslint`, `eslint-plugin-react-hooks` v7, `eslint-plugin-react-refresh`), Vitest 5 (+ V8 coverage), Playwright E2E, Prettier, CodeQL, CSS Modules, GitHub Actions -> `gh-pages`
 - **No backend:** Entirely static SPA using `localStorage` and external tile layers (OpenStreetMap & ArcGIS World Imagery)
 
 ```text
 .
 ├── .github/
 │   ├── dependabot.yml                # Weekly npm & GitHub Actions updates
-│   └── workflows/ci-deploy.yml       # CI checks & GitHub Pages deploy
+│   └── workflows/
+│       ├── ci-deploy.yml             # Audit, lint, typecheck, data, coverage, E2E & deploy
+│       ├── codeql.yml                # Weekly & push/PR CodeQL SAST analysis
+│       └── dependency-review.yml     # PR dependency vulnerability gate
+├── e2e/
+│   └── game.spec.ts                  # Playwright browser E2E suite
 ├── docs/
 │   └── screenshot.png                # README screenshot (kept out of dist/)
 ├── public/
