@@ -33,7 +33,7 @@ export function pickNextTarget(
 ): City | null {
     if (cities.length === 0) return null;
 
-    let availableCities = cities.filter(c => activeCategories.includes(c.type || 'city'));
+    let availableCities = cities.filter((c) => activeCategories.includes(c.type || 'city'));
     if (availableCities.length === 0) availableCities = cities;
 
     let newTarget = availableCities[Math.floor(rng() * availableCities.length)];
@@ -53,7 +53,7 @@ export function normalizeLineForDisplay(
     if (line.length === 0) return line;
     const isMultiLine = Array.isArray(line[0]?.[0]);
     if (isMultiLine) {
-        return (line as [number, number][][]).map(segment =>
+        return (line as [number, number][][]).map((segment) =>
             segment.map(([lat, lng]) => [lat, normalizeLngToReference(lng, refLng)] as [number, number]),
         );
     }
@@ -62,11 +62,7 @@ export function normalizeLineForDisplay(
     );
 }
 
-export function evaluateTargetHit(
-    pos: [number, number],
-    target: City,
-    collisionThresholdKm: number,
-): boolean {
+export function evaluateTargetHit(pos: [number, number], target: City, collisionThresholdKm: number): boolean {
     const nearest = getNearestPointOnCity(pos[0], pos[1], target);
     if (target.area) return nearest.inside;
     if (target.line) return nearest.distanceKm <= collisionThresholdKm;

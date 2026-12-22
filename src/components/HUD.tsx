@@ -25,6 +25,12 @@ interface HUDProps {
     hardcoreMode: boolean;
     signalStrength: string;
     bearing: number;
+    isPaused: boolean;
+    isMuted: boolean;
+    canSkip: boolean;
+    onTogglePause: () => void;
+    onToggleMute: () => void;
+    onSkip: () => void;
     onQuit: () => void;
 }
 
@@ -39,6 +45,12 @@ export const HUD: React.FC<HUDProps> = ({
     hardcoreMode,
     signalStrength,
     bearing,
+    isPaused,
+    isMuted,
+    canSkip,
+    onTogglePause,
+    onToggleMute,
+    onSkip,
     onQuit,
 }) => {
     const { t } = useTranslation();
@@ -50,33 +62,36 @@ export const HUD: React.FC<HUDProps> = ({
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
 
+    const signalLevel = signalStrength === 'Strong' ? 3 : signalStrength === 'Medium' ? 2 : 1;
     const signalColorClass =
-        signalStrength === 'Strong'
-            ? styles.signalStrong
-            : signalStrength === 'Medium'
-                ? styles.signalMedium
-                : styles.signalWeak;
+        signalLevel === 3 ? styles.signalStrong : signalLevel === 2 ? styles.signalMedium : styles.signalWeak;
 
     return (
         <div className={styles.container}>
             <div>
                 <h1 className={styles.title}>GeoCopter</h1>
-                <h2 className={styles.subtitle}>
+                <h2 className={styles.subtitle} aria-live="polite" aria-atomic="true">
                     {t('target')}: {targetCity}
                     {targetTypeLabelKey ? ` (${t(targetTypeLabelKey)})` : ''}{' '}
-                    {hardcoreMode
-                        ? '(???)'
-                        : targetState
-                            ? `(${targetState}, ${targetCountry})`
-                            : `(${targetCountry})`}
+                    {hardcoreMode ? '(???)' : targetState ? `(${targetState}, ${targetCountry})` : `(${targetCountry})`}
                 </h2>
 
                 <div className={styles.signalBar}>
                     {t('signal')}:{' '}
+                    <span className={styles.signalMeter} aria-hidden="true">
+                        <span
+                            className={`${styles.signalPip} ${styles.signalPip1} ${signalLevel >= 1 ? signalColorClass : ''}`}
+                        />
+                        <span
+                            className={`${styles.signalPip} ${styles.signalPip2} ${signalLevel >= 2 ? signalColorClass : ''}`}
+                        />
+                        <span
+                            className={`${styles.signalPip} ${styles.signalPip3} ${signalLevel >= 3 ? signalColorClass : ''}`}
+                        />
+                    </span>
                     <span className={`${styles.signalValue} ${signalColorClass}`}>
                         {t(signalStrength.toLowerCase() as TranslationKey)}
                     </span>
-
                     {signalStrength === 'Weak' && (
                         <div className={styles.hintChip}>
                             <span className={styles.hintLabel}>{t('hint')}</span>
@@ -91,6 +106,7 @@ export const HUD: React.FC<HUDProps> = ({
                                 strokeLinejoin="round"
                                 className={styles.compassArrow}
                                 style={{ transform: `rotate(${bearing}deg)` }}
+                                aria-hidden="true"
                             >
                                 <line x1="12" y1="19" x2="12" y2="5"></line>
                                 <polyline points="5 12 12 5 19 12"></polyline>
@@ -99,13 +115,45 @@ export const HUD: React.FC<HUDProps> = ({
                     )}
                 </div>
 
-                {message && <div className={styles.message}>{message}</div>}
+                {message && (
+                    <div className={styles.message} role="status" aria-live="polite">
+                        {message}
+                    </div>
+                )}
             </div>
 
             <div className={styles.stats}>
-                <button onClick={onQuit} className={styles.quitButton}>
-                    {t('quitGame')}
-                </button>
+                <div className={styles.actionButtons}>
+                    <button
+                        type="button"
+                        onClick={onToggleMute}
+                        className={styles.iconButton}
+                        aria-label={isMuted ? t('unmute') : t('mute')}
+                        title={isMuted ? t('unmute') : t('mute')}
+                    >
+                        {isMuted ? '🔇' : '🔊'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onTogglePause}
+                        className={styles.iconButton}
+                        aria-label={isPaused ? t('resume') : t('pause')}
+                        title={isPaused ? t('resume') : t('pause')}
+                    >
+                        {isPaused ? '▶️' : '⏸️'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onSkip}
+                        disabled={!canSkip || isPaused}
+                        className={styles.skipButton}
+                    >
+                        ⏭️ {t('skipTarget')}
+                    </button>
+                    <button type="button" onClick={onQuit} className={styles.quitButton}>
+                        {t('quitGame')}
+                    </button>
+                </div>
 
                 <div className={styles.statBox}>
                     <div className={styles.statLabel}>{t('time')}</div>

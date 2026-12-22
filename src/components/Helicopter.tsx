@@ -15,6 +15,7 @@ interface HelicopterProps {
     speedScale: number;
     wrapLongitude?: boolean;
     aircraft: Aircraft;
+    isPaused?: boolean;
 }
 
 export const Helicopter: React.FC<HelicopterProps> = ({
@@ -24,6 +25,7 @@ export const Helicopter: React.FC<HelicopterProps> = ({
     speedScale,
     wrapLongitude = false,
     aircraft,
+    isPaused = false,
 }) => {
     const map = useMap();
     const keysRef = useControls();
@@ -34,6 +36,7 @@ export const Helicopter: React.FC<HelicopterProps> = ({
     const scaleXRef = useRef(1);
     const rotationRef = useRef(0);
     const onPositionChangeRef = useRef(onPositionChange);
+    const isPausedRef = useRef(isPaused);
 
     const [scaleX, setScaleX] = useState<number>(1); // 1 = facing left, -1 = facing right
     const [rotation, setRotation] = useState<number>(0);
@@ -41,6 +44,14 @@ export const Helicopter: React.FC<HelicopterProps> = ({
     useEffect(() => {
         onPositionChangeRef.current = onPositionChange;
     }, [onPositionChange]);
+
+    useEffect(() => {
+        isPausedRef.current = isPaused;
+        if (isPaused) {
+            pointerActiveRef.current = false;
+            targetDestinationRef.current = null;
+        }
+    }, [isPaused]);
 
     // Listen for map clicks and drags (works for mouse input)
     useMapEvents({
@@ -108,6 +119,12 @@ export const Helicopter: React.FC<HelicopterProps> = ({
         let lastTime: number | null = null;
 
         const gameLoop = (now: number) => {
+            if (isPausedRef.current) {
+                lastTime = null;
+                animationFrameId = requestAnimationFrame(gameLoop);
+                return;
+            }
+
             const dt = lastTime === null ? 1 / 60 : Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
@@ -134,7 +151,8 @@ export const Helicopter: React.FC<HelicopterProps> = ({
                 if (kbLng < 0) curScaleX = 1;
                 else if (kbLng > 0) curScaleX = -1;
 
-                if (kbLat > 0) curRot = 15; // pitch nose up towards North
+                if (kbLat > 0)
+                    curRot = 15; // pitch nose up towards North
                 else if (kbLat < 0) curRot = -15; // pitch nose down towards South
             }
             // 2. Pointer Movement (Fly towards destination)
@@ -149,10 +167,12 @@ export const Helicopter: React.FC<HelicopterProps> = ({
                     newLng += (dLng / distance) * step;
                     moved = true;
 
-                    if (dLng > 0) curScaleX = -1; // Moving East
+                    if (dLng > 0)
+                        curScaleX = -1; // Moving East
                     else if (dLng < 0) curScaleX = 1; // Moving West
 
-                    if (dLat > 0) curRot = 15; // Moving North
+                    if (dLat > 0)
+                        curRot = 15; // Moving North
                     else if (dLat < 0) curRot = -15; // Moving South
                 } else {
                     newLat = targetLat;
@@ -225,7 +245,7 @@ export const Helicopter: React.FC<HelicopterProps> = ({
                 <div
                     className={styles.sprite}
                     style={{
-                        transform: `scaleX(${scaleX * aircraft.baseScale}) rotate(${aircraft.baseRotation + (rotation * aircraft.baseScale)}deg)`,
+                        transform: `scaleX(${scaleX * aircraft.baseScale}) rotate(${aircraft.baseRotation + rotation * aircraft.baseScale}deg)`,
                     }}
                 >
                     {aircraft.sprite}

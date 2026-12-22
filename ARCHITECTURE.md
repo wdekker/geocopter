@@ -107,15 +107,19 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
   - `geocopter_hardcore` — `'true' | 'false'`.
   - `geocopter_categories` — JSON string array of enabled target types (default `['city']`).
   - `geocopter_language` — selected `Language` code.
+  - `geocopter_muted` — `'true' | 'false'` audio mute toggle.
+  - `geocopter_region` — last selected `RegionId`.
+  - `geocopter_aircraft` — last selected aircraft ID (validated against career score on load).
 
 ### 7. Build & Deployment Pipeline
 
 - **Build (`vite.config.ts`):** Standard Vite + `@vitejs/plugin-react` build producing static assets in `dist/`, copying `public/` verbatim (including `public/CNAME` and `public/sounds/`).
 - **CI & Publish (`.github/workflows/ci-deploy.yml`):**
   - Triggers on pushes and pull requests to `main`, plus manual `workflow_dispatch`.
-  - `checks` job runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm test` (Vitest), `npm run build`, verifies `dist/CNAME` exists, and uploads `dist/` as an artifact.
+  - `checks` job runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm test` (Vitest), `npm run format:check` (Prettier), `npm run build`, `npm run check:size` (500 KiB per-file budget), verifies `dist/CNAME` exists, and uploads `dist/` as an artifact.
   - `deploy` job runs only on `main` (non-PR) after `checks` succeeds, downloads `dist/`, and publishes to the `gh-pages` branch via `peaceiris/actions-gh-pages@v4`.
+- **PWA shell:** `public/manifest.webmanifest` and `public/sw.js` (registered in production from `src/main.tsx`) provide installability and offline caching for same-origin shell assets without intercepting external map tiles or analytics.
 
-## Next Steps
+## Status
 
-**P0, P1, and P2 items are complete.** Remaining accessibility, gameplay polish, mobile/PWA, and CI/ops ideas are tracked under **P3** in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md).
+**All P0, P1, P2, and P3 roadmap items are complete.** See [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) for the full history.

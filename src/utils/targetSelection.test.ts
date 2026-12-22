@@ -17,17 +17,17 @@ const SAMPLE_CITIES: City[] = [
         lat: 45.2,
         lng: 20.0,
         type: 'river',
-        line: [[48.0, 10.0], [45.0, 29.0]],
+        line: [
+            [48.0, 10.0],
+            [45.0, 29.0],
+        ],
     },
 ];
 
 describe('targetSelection utilities', () => {
     describe('sanitizeCategories', () => {
         it('removes obsolete categories and deduplicates valid ones', () => {
-            expect(sanitizeCategories(['city', 'bay', 'peninsula', 'river', 'city'])).toEqual([
-                'city',
-                'river',
-            ]);
+            expect(sanitizeCategories(['city', 'bay', 'peninsula', 'river', 'city'])).toEqual(['city', 'river']);
         });
 
         it('falls back to ["city"] for invalid or empty input', () => {
@@ -73,11 +73,33 @@ describe('targetSelection utilities', () => {
 
     describe('normalizeLineForDisplay', () => {
         it('normalizes both flat and nested polylines relative to refLng', () => {
-            const flat = normalizeLineForDisplay([[-10, -170], [-10, -160]], 195);
-            expect(flat).toEqual([[-10, 190], [-10, 200]]);
+            const flat = normalizeLineForDisplay(
+                [
+                    [-10, -170],
+                    [-10, -160],
+                ],
+                195,
+            );
+            expect(flat).toEqual([
+                [-10, 190],
+                [-10, 200],
+            ]);
 
-            const multi = normalizeLineForDisplay([[[-10, -170], [-10, -160]]], 195);
-            expect(multi).toEqual([[[-10, 190], [-10, 200]]]);
+            const multi = normalizeLineForDisplay(
+                [
+                    [
+                        [-10, -170],
+                        [-10, -160],
+                    ],
+                ],
+                195,
+            );
+            expect(multi).toEqual([
+                [
+                    [-10, 190],
+                    [-10, 200],
+                ],
+            ]);
         });
     });
 
@@ -93,7 +115,12 @@ describe('targetSelection utilities', () => {
                 lat: 0,
                 lng: 0,
                 type: 'lake',
-                area: [[-1, -1], [1, -1], [1, 1], [-1, 1]],
+                area: [
+                    [-1, -1],
+                    [1, -1],
+                    [1, 1],
+                    [-1, 1],
+                ],
             };
             expect(evaluateTargetHit([0, 0], poly, 50)).toBe(true);
             expect(evaluateTargetHit([2, 0], poly, 50)).toBe(false);
@@ -104,7 +131,10 @@ describe('targetSelection utilities', () => {
                 lat: 0,
                 lng: 0,
                 type: 'river',
-                line: [[0, 0], [0, 5]],
+                line: [
+                    [0, 0],
+                    [0, 5],
+                ],
             };
             expect(evaluateTargetHit([0.1, 4], river, 50)).toBe(true);
             expect(evaluateTargetHit([1, 4], river, 50)).toBe(false);

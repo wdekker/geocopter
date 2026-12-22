@@ -16,3 +16,13 @@
   transition: transform 0.1s ease-out;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .hover {
+    animation: none;
+  }
+
+  .sprite {
+    transition: none;
+  }
+}

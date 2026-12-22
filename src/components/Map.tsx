@@ -79,15 +79,37 @@ export const GameMap: React.FC = () => {
     const tileMode = session.hardcoreMode ? 'hardcore' : 'normal';
     const tileLayerConfig = MAP_CONFIG[tileMode];
 
-    const handleSetHardcoreMode = useCallback((mode: boolean) => {
-        setTileError(false);
-        session.setHardcoreMode(mode);
-    }, [session]);
+    const handleSetHardcoreMode = useCallback(
+        (mode: boolean) => {
+            setTileError(false);
+            session.setHardcoreMode(mode);
+        },
+        [session],
+    );
 
-    const handleSetActiveRegion = useCallback((region: RegionMeta) => {
-        setTileError(false);
-        session.setActiveRegion(region);
-    }, [session]);
+    const handleSetActiveRegion = useCallback(
+        (region: RegionMeta) => {
+            setTileError(false);
+            session.setActiveRegion(region);
+        },
+        [session],
+    );
+
+    const handleSkipTarget = useCallback(() => {
+        if (!tracking.currentTarget) return;
+        session.skipTarget(tracking.currentTarget, () => {
+            tracking.assignNewTarget(session.regionCitiesRef.current, session.categoriesRef.current);
+        });
+    }, [session, tracking]);
+
+    const isGameOverWithTarget = session.gameState === 'GAME_OVER' && tracking.currentTarget !== null;
+    const mapCenter: [number, number] = isGameOverWithTarget
+        ? [tracking.currentTarget!.lat, tracking.currentTarget!.lng]
+        : session.activeRegion.center;
+
+    const shouldShowTargetOverlay =
+        (tracking.showTarget && session.gameState === 'PLAYING' && tracking.currentTarget !== null) ||
+        isGameOverWithTarget;
 
     return (
         <div className={styles.container}>
@@ -104,6 +126,8 @@ export const GameMap: React.FC = () => {
                     totalCareerScore={session.getTotalHighScore()}
                     activeAircraft={session.activeAircraft}
                     setActiveAircraft={session.setActiveAircraft}
+                    isMuted={session.isMuted}
+                    onToggleMute={session.toggleMute}
                     isLoadingRegion={session.isLoadingRegion}
                 />
             )}
@@ -112,7 +136,10 @@ export const GameMap: React.FC = () => {
                 <GameOverScreen
                     score={session.score}
                     bestScore={session.getBestScore(session.activeRegion.id, session.hardcoreMode)}
+                    targetsFound={session.targetsFound}
+                    missedTarget={tracking.currentTarget}
                     isNewHighScore={session.isNewHighScore}
+                    newlyUnlockedAircraft={session.newlyUnlockedAircraft}
                     onPlayAgain={session.resetToMenu}
                 />
             )}
@@ -129,8 +156,35 @@ export const GameMap: React.FC = () => {
                     hardcoreMode={session.hardcoreMode}
                     signalStrength={tracking.signalStrength}
                     bearing={tracking.bearing}
+                    isPaused={session.isPaused}
+                    isMuted={session.isMuted}
+                    canSkip={session.canSkip}
+                    onTogglePause={session.togglePause}
+                    onToggleMute={session.toggleMute}
+                    onSkip={handleSkipTarget}
                     onQuit={session.handleQuitGame}
                 />
+            )}
+
+            {session.gameState === 'PLAYING' && session.isPaused && (
+                <div className={styles.pauseOverlay} role="dialog" aria-modal="true" aria-labelledby="pause-title">
+                    <div className={styles.pauseModal}>
+                        <h2 id="pause-title" className={styles.pauseTitle}>
+                            {t('paused')}
+                        </h2>
+                        <div className={styles.pauseActions}>
+                            <button type="button" onClick={session.togglePause} className={styles.resumeButton}>
+                                ▶️ {t('resume')}
+                            </button>
+                            <button type="button" onClick={session.toggleMute} className={styles.pauseSecondaryButton}>
+                                {session.isMuted ? `🔇 ${t('unmute')}` : `🔊 ${t('mute')}`}
+                            </button>
+                            <button type="button" onClick={session.handleQuitGame} className={styles.pauseQuitButton}>
+                                {t('quitGame')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
 
             {tileError && (
@@ -150,7 +204,7 @@ export const GameMap: React.FC = () => {
                 zoomControl={false}
                 className={styles.map}
             >
-                <MapCenterUpdater center={session.activeRegion.center} zoom={session.activeRegion.zoom} />
+                <MapCenterUpdater center={mapCenter} zoom={session.activeRegion.zoom} />
 
                 <TileLayer
                     key={tileMode}
@@ -162,7 +216,7 @@ export const GameMap: React.FC = () => {
                     }}
                 />
 
-                {tracking.showTarget && session.gameState === 'PLAYING' && tracking.currentTarget && (
+                {shouldShowTargetOverlay && (
                     <>
                         {tracking.displayTargetArea ? (
                             <Polygon
@@ -188,6 +242,7 @@ export const GameMap: React.FC = () => {
                         speedScale={session.activeRegion.proximityScale}
                         wrapLongitude={session.activeRegion.id === 'world'}
                         aircraft={session.activeAircraft}
+                        isPaused={session.isPaused}
                     />
                 )}
             </MapContainer>

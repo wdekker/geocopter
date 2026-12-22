@@ -29,14 +29,54 @@
 .signalBar {
   margin-top: 10px;
   padding: 5px 10px;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.55);
   border-radius: 4px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.signalMeter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.signalPip {
+  width: 4px;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.signalPip1 {
+  height: 5px;
+}
+
+.signalPip2 {
+  height: 9px;
+}
+
+.signalPip3 {
+  height: 14px;
+}
+
+.signalPip.signalStrong {
+  background-color: #00ff00;
+}
+
+.signalPip.signalMedium {
+  background-color: #ffff00;
+}
+
+.signalPip.signalWeak {
+  background-color: #ff4444;
 }
 
 .signalValue {
   font-weight: bold;
-  margin-inline-end: 15px;
+  margin-inline-end: 8px;
 }
 
 .signalStrong {
@@ -83,8 +123,69 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 15px;
+  gap: 12px;
   pointer-events: auto;
+}
+
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.iconButton {
+  background-color: rgba(0, 0, 0, 0.75);
+  color: white;
+  border: 2px solid #aaa;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.1s ease,
+    background-color 0.2s ease;
+}
+
+.iconButton:hover {
+  background-color: rgba(60, 60, 60, 0.9);
+  transform: scale(1.05);
+}
+
+.iconButton:active {
+  transform: scale(0.95);
+}
+
+.skipButton {
+  background-color: #1e88e5;
+  color: white;
+  border: 2px solid white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.1s ease,
+    background-color 0.2s ease;
+}
+
+.skipButton:hover:not(:disabled) {
+  background-color: #1565c0;
+  transform: scale(1.05);
+}
+
+.skipButton:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.skipButton:disabled {
+  background-color: #444;
+  border-color: #777;
+  color: #aaa;
+  cursor: not-allowed;
 }
 
 .quitButton {
@@ -92,8 +193,8 @@
   color: white;
   border: 2px solid white;
   border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 1rem;
+  padding: 8px 14px;
+  font-size: 0.95rem;
   font-weight: bold;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
@@ -110,7 +211,7 @@
 
 .statBox {
   background-color: rgba(0, 0, 0, 0.7);
-  padding: 15px 30px;
+  padding: 12px 24px;
   border-radius: 12px;
   border: 2px solid #555;
   display: flex;
@@ -120,14 +221,14 @@
 }
 
 .statLabel {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   text-transform: uppercase;
   letter-spacing: 2px;
   color: #aaa;
 }
 
 .statValue {
-  font-size: 2.5rem;
+  font-size: 2.3rem;
   font-weight: bold;
   color: white;
 }
@@ -144,11 +245,24 @@
 
   .stats {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 5px;
     width: 100%;
-    margin-top: 10px;
+    margin-top: 8px;
+  }
+
+  .actionButtons {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .iconButton,
+  .skipButton,
+  .quitButton {
+    padding: 6px 10px;
+    font-size: 0.85rem;
   }
 
   .statBox {
@@ -174,5 +288,18 @@
     font-size: 1rem;
     margin: 2px 0;
     line-height: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compassArrow,
+  .iconButton,
+  .skipButton,
+  .quitButton {
+    transition: none;
+  }
+
+  .message {
+    animation: none;
   }
 }

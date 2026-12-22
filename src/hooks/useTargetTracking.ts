@@ -1,16 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { City, RegionMeta } from '../data/types';
-import {
-    getBearing,
-    getNearestPointOnCity,
-    normalizeLngToReference,
-} from '../utils/distance';
-import {
-    evaluateTargetHit,
-    getTargetKey,
-    normalizeLineForDisplay,
-    pickNextTarget,
-} from '../utils/targetSelection';
+import { getBearing, getNearestPointOnCity, normalizeLngToReference } from '../utils/distance';
+import { evaluateTargetHit, getTargetKey, normalizeLineForDisplay, pickNextTarget } from '../utils/targetSelection';
 
 const BASE_COLLISION_THRESHOLD_KM = 50;
 const BASE_VISIBILITY_THRESHOLD_KM = 300;
@@ -62,18 +53,21 @@ export function useTargetTracking({
         setHelicopterPos(pos);
     }, []);
 
-    const handleHelicopterMove = useCallback((newPos: [number, number]) => {
-        setHelicopterPos(newPos);
+    const handleHelicopterMove = useCallback(
+        (newPos: [number, number]) => {
+            setHelicopterPos(newPos);
 
-        const target = currentTargetRef.current;
-        if (!target) return;
+            const target = currentTargetRef.current;
+            if (!target) return;
 
-        const collisionThresh = BASE_COLLISION_THRESHOLD_KM * activeRegionRef.current.proximityScale;
-        if (evaluateTargetHit(newPos, target, collisionThresh)) {
-            onTargetFoundRef.current(target);
-            assignNewTarget(regionCitiesRef.current, categoriesRef.current);
-        }
-    }, [activeRegionRef, assignNewTarget, categoriesRef, regionCitiesRef]);
+            const collisionThresh = BASE_COLLISION_THRESHOLD_KM * activeRegionRef.current.proximityScale;
+            if (evaluateTargetHit(newPos, target, collisionThresh)) {
+                onTargetFoundRef.current(target);
+                assignNewTarget(regionCitiesRef.current, categoriesRef.current);
+            }
+        },
+        [activeRegionRef, assignNewTarget, categoriesRef, regionCitiesRef],
+    );
 
     // Derived proximity metrics computed against the nearest point on the target geometry
     let bearing = 0;
@@ -103,9 +97,7 @@ export function useTargetTracking({
     const displayTargetArea = currentTarget?.area
         ? currentTarget.area.map(([lat, lng]) => [lat, normalizeLngToReference(lng, refLng)] as [number, number])
         : undefined;
-    const displayTargetLine = currentTarget?.line
-        ? normalizeLineForDisplay(currentTarget.line, refLng)
-        : undefined;
+    const displayTargetLine = currentTarget?.line ? normalizeLineForDisplay(currentTarget.line, refLng) : undefined;
 
     return {
         helicopterPos,

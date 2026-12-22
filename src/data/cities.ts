@@ -78,25 +78,25 @@ export function loadRegionCities(regionId: RegionId): Promise<City[]> {
     let loader: Promise<City[]>;
     switch (regionId) {
         case 'netherlands':
-            loader = import('./regions/netherlands').then(m => m.nlCities);
+            loader = import('./regions/netherlands').then((m) => m.nlCities);
             break;
         case 'europe':
-            loader = import('./regions/europe').then(m => m.europeCities);
+            loader = import('./regions/europe').then((m) => m.europeCities);
             break;
         case 'asia':
-            loader = import('./regions/asia').then(m => m.asiaCities);
+            loader = import('./regions/asia').then((m) => m.asiaCities);
             break;
         case 'africa':
-            loader = import('./regions/africa').then(m => m.africaCities);
+            loader = import('./regions/africa').then((m) => m.africaCities);
             break;
         case 'americas':
-            loader = import('./regions/americas').then(m => m.americasCities);
+            loader = import('./regions/americas').then((m) => m.americasCities);
             break;
         case 'oceania':
-            loader = import('./regions/oceania').then(m => m.oceaniaCities);
+            loader = import('./regions/oceania').then((m) => m.oceaniaCities);
             break;
         case 'world':
-            loader = Promise.all(GLOBAL_REGION_IDS.map(loadRegionCities)).then(lists => lists.flat());
+            loader = Promise.all(GLOBAL_REGION_IDS.map(loadRegionCities)).then((lists) => lists.flat());
             break;
     }
 

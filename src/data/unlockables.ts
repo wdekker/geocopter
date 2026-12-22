@@ -16,7 +16,7 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 0,
         baseScale: 1,
         baseRotation: 0,
-        soundId: 'chopper'
+        soundId: 'chopper',
     },
     {
         id: 'light_aircraft',
@@ -25,7 +25,7 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 1000,
         baseScale: -1, // natively faces up-right (treat as right)
         baseRotation: -45, // -90 deg from previous 45 to point nose forward
-        soundId: 'propeller'
+        soundId: 'propeller',
     },
     {
         id: 'commercial_jet',
@@ -34,7 +34,7 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 3000,
         baseScale: -1, // natively faces right
         baseRotation: 0,
-        soundId: 'jet'
+        soundId: 'jet',
     },
     {
         id: 'ufo',
@@ -43,7 +43,7 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 5000,
         baseScale: 1, // symmetrical
         baseRotation: 0,
-        soundId: 'ufo'
+        soundId: 'ufo',
     },
     {
         id: 'rocket',
@@ -52,7 +52,7 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 10000,
         baseScale: -1, // natively faces up-right (treat as right)
         baseRotation: 45, // flatten out clockwise
-        soundId: 'rocket'
+        soundId: 'rocket',
     },
     {
         id: 'eagle',
@@ -61,6 +61,21 @@ export const UNLOCKABLE_AIRCRAFT: Aircraft[] = [
         requiredScore: 20000, // A true globe-trotting master
         baseScale: 1, // naturally left
         baseRotation: 0,
-        soundId: 'eagle'
-    }
+        soundId: 'eagle',
+    },
 ];
+
+export function getNewlyUnlockedAircraft(previousCareerScore: number, newCareerScore: number): Aircraft[] {
+    return UNLOCKABLE_AIRCRAFT.filter(
+        (aircraft) => aircraft.requiredScore > previousCareerScore && aircraft.requiredScore <= newCareerScore,
+    );
+}
+
+export function getUnlockedAircraftById(id: string | null, totalCareerScore: number): Aircraft {
+    if (!id) return UNLOCKABLE_AIRCRAFT[0];
+    const found = UNLOCKABLE_AIRCRAFT.find((aircraft) => aircraft.id === id);
+    if (found && totalCareerScore >= found.requiredScore) {
+        return found;
+    }
+    return UNLOCKABLE_AIRCRAFT[0];
+}

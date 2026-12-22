@@ -53,6 +53,26 @@
   color: #ffd700;
 }
 
+.topControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.muteButton {
+  padding: 5px 8px;
+  background-color: #222;
+  color: white;
+  border: 1px solid #555;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.muteButton:hover {
+  background-color: #444;
+}
+
 .languageSelect {
   padding: 5px;
   background-color: #222;
@@ -153,7 +173,9 @@
   border-radius: 5px;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  transition: transform 0.1s, background-color 0.2s;
+  transition:
+    transform 0.1s,
+    background-color 0.2s;
 }
 
 .secondaryButton:hover {
@@ -175,7 +197,9 @@
   border-radius: 5px;
   cursor: pointer;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  transition: transform 0.1s, background-color 0.2s;
+  transition:
+    transform 0.1s,
+    background-color 0.2s;
 }
 
 .startButton:hover:not(:disabled) {

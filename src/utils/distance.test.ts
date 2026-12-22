@@ -9,10 +9,22 @@ import {
 } from './distance';
 
 const BORA_BORA_AREA: [number, number][] = [
-    [-16.4734, -151.7636], [-16.4873, -151.7432], [-16.4925, -151.7502], [-16.4871, -151.7598],
-    [-16.4948, -151.7616], [-16.5191, -151.7324], [-16.5358, -151.7480], [-16.5453, -151.7345],
-    [-16.5331, -151.7343], [-16.5291, -151.7195], [-16.5257, -151.7253], [-16.4902, -151.7242],
-    [-16.4902, -151.7137], [-16.4789, -151.7228], [-16.4732, -151.7440], [-16.4636, -151.7439],
+    [-16.4734, -151.7636],
+    [-16.4873, -151.7432],
+    [-16.4925, -151.7502],
+    [-16.4871, -151.7598],
+    [-16.4948, -151.7616],
+    [-16.5191, -151.7324],
+    [-16.5358, -151.748],
+    [-16.5453, -151.7345],
+    [-16.5331, -151.7343],
+    [-16.5291, -151.7195],
+    [-16.5257, -151.7253],
+    [-16.4902, -151.7242],
+    [-16.4902, -151.7137],
+    [-16.4789, -151.7228],
+    [-16.4732, -151.744],
+    [-16.4636, -151.7439],
     [-16.4734, -151.7636],
 ];
 
@@ -81,15 +93,24 @@ describe('distance utilities', () => {
         });
 
         it('handles flat LineString segments', () => {
-            const line: [number, number][] = [[0, 0], [0, 2]];
+            const line: [number, number][] = [
+                [0, 0],
+                [0, 2],
+            ];
             expect(isPointNearLineSegments(0.1, 1.0, line, 20)).toBe(true);
             expect(isPointNearLineSegments(1.0, 1.0, line, 20)).toBe(false);
         });
 
         it('handles MultiLineString segments including antimeridian crossings', () => {
             const multi: [number, number][][] = [
-                [[0, 0], [0, 1]],
-                [[-10, -179], [-10, -175]],
+                [
+                    [0, 0],
+                    [0, 1],
+                ],
+                [
+                    [-10, -179],
+                    [-10, -175],
+                ],
             ];
             expect(isPointNearLineSegments(-10, 182, multi, 20)).toBe(true);
             expect(isPointNearLineSegments(-15, 182, multi, 20)).toBe(false);
@@ -107,7 +128,12 @@ describe('distance utilities', () => {
         });
 
         it('returns 0 and inside=true inside a polygon, and nearest edge distance outside', () => {
-            const bigPoly: [number, number][] = [[45, 5], [55, 5], [55, 15], [45, 15]];
+            const bigPoly: [number, number][] = [
+                [45, 5],
+                [55, 5],
+                [55, 15],
+                [45, 15],
+            ];
             const inside = getNearestPointOnCity(50, 10, { lat: 50, lng: 10, area: bigPoly });
             expect(inside).toEqual({ distanceKm: 0, nearestLat: 50, nearestLng: 10, inside: true });
 
@@ -122,8 +148,14 @@ describe('distance utilities', () => {
                 lat: 0,
                 lng: 0,
                 line: [
-                    [[0, 0], [0, 5]],
-                    [[10, 10], [10, 15]],
+                    [
+                        [0, 0],
+                        [0, 5],
+                    ],
+                    [
+                        [10, 10],
+                        [10, 15],
+                    ],
                 ],
             });
             expect(res.inside).toBe(false);

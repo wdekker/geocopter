@@ -55,7 +55,7 @@ function createSuccessSound() {
         });
 
         // Master envelope
-        const masterDecay = Math.max(0, 1 - (t / duration));
+        const masterDecay = Math.max(0, 1 - t / duration);
 
         // Scale and convert to 16-bit PCM
         samples[i] = Math.max(-32768, Math.min(32767, sample * 8000 * masterDecay));
@@ -73,7 +73,7 @@ function createStartSound() {
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         // Frequency sweeps from 200Hz to 800Hz
-        const freq = 200 + (600 * t);
+        const freq = 200 + 600 * t;
 
         // Square wave for retro feel
         let s = Math.sign(Math.sin(2 * Math.PI * freq * t));
@@ -105,7 +105,7 @@ function createFinishSound() {
         const freq = 400 * Math.exp(-2 * t);
 
         // Sawtooth wave
-        let s = (2 * ((freq * t) - Math.floor(freq * t + 0.5)));
+        let s = 2 * (freq * t - Math.floor(freq * t + 0.5));
 
         // Add white noise for impact
         s += (Math.random() * 2 - 1) * Math.max(0, 1 - t * 4);
@@ -164,15 +164,15 @@ function createPropellerSound() {
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         // Base tone - higher than chopper, bit of a sawtooth
-        let s = (Math.sin(2 * Math.PI * 120 * t) + 0.5 * Math.sin(2 * Math.PI * 240 * t));
-        
+        let s = Math.sin(2 * Math.PI * 120 * t) + 0.5 * Math.sin(2 * Math.PI * 240 * t);
+
         // Add broadband noise
         const noise = (Math.random() * 2 - 1) * 0.4;
         s += noise;
 
         // Amplitude modulation for propeller slicing
         const am = 0.5 + 0.5 * Math.sin(2 * Math.PI * rpm * t);
-        
+
         samples[i] = Math.max(-32768, Math.min(32767, s * am * 4000));
     }
     saveWave('propeller.wav', samples);
@@ -186,13 +186,13 @@ function createJetSound() {
 
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
-        const noise = (Math.random() * 2 - 1);
+        const noise = Math.random() * 2 - 1;
         const hiss = noise * 0.8;
         const rumble = Math.sin(2 * Math.PI * 80 * t) * 0.3;
-        
+
         // Small modulation to make it alive
         const am = 0.9 + 0.1 * Math.sin(2 * Math.PI * 2 * t);
-        
+
         samples[i] = Math.max(-32768, Math.min(32767, (hiss + rumble) * am * 5000));
     }
     saveWave('jet.wav', samples);
@@ -209,13 +209,13 @@ function createUFOSound() {
         // Wobble frequency between 400Hz and 600Hz
         const lfo = Math.sin(2 * Math.PI * 2 * t); // 2 wobbles per second
         const freq = 500 + 100 * lfo;
-        
+
         // Pure sine with a sub-octave
         let s = Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(2 * Math.PI * (freq / 2) * t);
-        
+
         // Tremolo (AM)
         const am = 0.7 + 0.3 * Math.sin(2 * Math.PI * 6 * t);
-        
+
         samples[i] = Math.max(-32768, Math.min(32767, s * am * 3000));
     }
     saveWave('ufo.wav', samples);
@@ -229,11 +229,11 @@ function createRocketSound() {
 
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
-        const noise = (Math.random() * 2 - 1);
-        
+        const noise = Math.random() * 2 - 1;
+
         // Heavy low freq rumble
         const rumble = Math.sin(2 * Math.PI * 40 * t) * 1.5 + Math.sin(2 * Math.PI * 60 * t);
-        
+
         // Clipping distortion
         let s = noise * 0.4 + rumble;
         if (s > 1.0) s = 1.0;
@@ -241,7 +241,7 @@ function createRocketSound() {
 
         // Slight uneven thrust sputtering
         const am = 0.8 + 0.2 * Math.random();
-        
+
         samples[i] = Math.max(-32768, Math.min(32767, s * am * 7000));
     }
     saveWave('rocket.wav', samples);

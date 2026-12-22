@@ -1,5 +1,6 @@
 .container {
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   position: relative;
   touch-action: none;
@@ -8,6 +9,76 @@
 .map {
   height: 100%;
   width: 100%;
+}
+
+.pauseOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.pauseModal {
+  background-color: #333;
+  color: white;
+  font-family: monospace;
+  padding: 28px 36px;
+  border-radius: 12px;
+  border: 2px solid #666;
+  text-align: center;
+  min-width: 260px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.pauseTitle {
+  margin: 0 0 20px;
+  font-size: 2rem;
+  color: #ffd700;
+}
+
+.pauseActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resumeButton,
+.pauseSecondaryButton,
+.pauseQuitButton {
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.resumeButton {
+  background-color: #4caf50;
+}
+
+.resumeButton:hover {
+  background-color: #45a049;
+}
+
+.pauseSecondaryButton {
+  background-color: #555;
+}
+
+.pauseSecondaryButton:hover {
+  background-color: #666;
+}
+
+.pauseQuitButton {
+  background-color: #ff4444;
+}
+
+.pauseQuitButton:hover {
+  background-color: #e53935;
 }
 
 .tileErrorBanner {

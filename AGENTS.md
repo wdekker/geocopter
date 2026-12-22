@@ -18,9 +18,12 @@
 | `npm run lint` | Run ESLint across all `*.ts` / `*.tsx` files |
 | `npm run typecheck` | Run TypeScript project-reference check (`tsc -b`) |
 | `npm run check:data` | Validate regional datasets, bounds, geometries, duplicates, and i18n parity |
-| `npm test` | Run Vitest unit tests (`src/utils/*.test.ts`) |
+| `npm run check:size` | Enforce 500 KiB per-file asset budget in `dist/` |
+| `npm run format` | Format repository files with Prettier |
+| `npm run format:check` | Check Prettier formatting without modifying files |
+| `npm test` | Run Vitest unit tests (`src/**/*.test.ts`) |
 | `npm run build` | Typecheck + Vite production build into `dist/` |
-| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `test` + `build` |
+| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `test` + `format:check` + `build` + `check:size` |
 | `npm run preview` | Preview production `dist/` bundle locally |
 | `node scripts/fetch_osm.mjs [--dry-run] <region.ts>` | Refresh OpenStreetMap boundaries for a region file |
 | `npm run generate:sounds` | Regenerate procedural `.wav` assets in `public/sounds/` |
@@ -33,14 +36,19 @@
 
 ```text
 .
-├── .github/workflows/ci-deploy.yml   # CI checks & GitHub Pages deploy
+├── .github/
+│   ├── dependabot.yml                # Weekly npm & GitHub Actions updates
+│   └── workflows/ci-deploy.yml       # CI checks & GitHub Pages deploy
 ├── docs/
 │   └── screenshot.png                # README screenshot (kept out of dist/)
 ├── public/
 │   ├── CNAME                         # Custom domain (geocopter.dekker.dev) — DO NOT DELETE
 │   ├── favicon.svg
+│   ├── manifest.webmanifest          # PWA manifest
+│   ├── sw.js                         # Same-origin shell/asset service worker
 │   └── sounds/                       # Pre-built audio loops and SFX
 ├── scripts/
+│   ├── check-bundle-size.mjs         # 500 KiB per-file dist/ asset budget check
 │   ├── check-data.mjs                # Dataset & translation validation script
 │   ├── fetch_osm.mjs                 # Nominatim geometry fetcher & simplifier (--dry-run, retry)
 │   └── generate-sounds.mjs           # Procedural audio generator (uses wavefile devDep)

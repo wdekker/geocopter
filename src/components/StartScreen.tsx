@@ -5,6 +5,10 @@ import { useTranslation } from '../contexts/LanguageContext';
 import type { Language, TranslationKey } from '../i18n/translations';
 import styles from './StartScreen.module.css';
 
+interface FullscreenDocument extends Document {
+    webkitFullscreenEnabled?: boolean;
+}
+
 interface FullscreenDocumentElement extends HTMLElement {
     webkitRequestFullscreen?: () => Promise<void> | void;
 }
@@ -58,6 +62,8 @@ interface StartScreenProps {
     totalCareerScore: number;
     activeAircraft: Aircraft;
     setActiveAircraft: (aircraft: Aircraft) => void;
+    isMuted: boolean;
+    onToggleMute: () => void;
     isLoadingRegion?: boolean;
 }
 
@@ -73,15 +79,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     totalCareerScore,
     activeAircraft,
     setActiveAircraft,
+    isMuted,
+    onToggleMute,
     isLoadingRegion = false,
 }) => {
     const [view, setView] = React.useState<'main' | 'settings'>('main');
     const { t, language, setLanguage } = useTranslation();
 
     const handleGroupToggle = (group: CategoryGroup) => {
-        const isChecked = group.types.some(type => categories.includes(type));
+        const isChecked = group.types.some((type) => categories.includes(type));
         if (isChecked) {
-            const remaining = categories.filter(c => !group.types.includes(c));
+            const remaining = categories.filter((c) => !group.types.includes(c));
             if (remaining.length > 0) {
                 setCategories(remaining);
             }
@@ -91,22 +99,35 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     };
 
     const handleStart = () => {
-        try {
+        const fsDoc = document as FullscreenDocument;
+        const canFullscreen = Boolean(document.fullscreenEnabled || fsDoc.webkitFullscreenEnabled);
+        if (canFullscreen) {
             const docEl = document.documentElement as FullscreenDocumentElement;
-            if (docEl.requestFullscreen) {
-                docEl.requestFullscreen().catch((err: unknown) => console.log(err));
-            } else if (docEl.webkitRequestFullscreen) {
-                docEl.webkitRequestFullscreen();
+            if (typeof docEl.requestFullscreen === 'function') {
+                docEl.requestFullscreen().catch(() => {
+                    /* ignore fullscreen rejections */
+                });
+            } else if (typeof docEl.webkitRequestFullscreen === 'function') {
+                try {
+                    const result = docEl.webkitRequestFullscreen();
+                    if (result && typeof result.catch === 'function') {
+                        result.catch(() => {
+                            /* ignore fullscreen rejections */
+                        });
+                    }
+                } catch {
+                    /* ignore unsupported fullscreen calls */
+                }
             }
-        } catch (e) {
-            console.log('Fullscreen API error', e);
         }
         onStart(activeRegion, hardcoreMode, categories);
     };
 
     return (
-        <div className={styles.overlay}>
-            <h1 className={styles.title}>🚁 GeoCopter</h1>
+        <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="start-title">
+            <h1 id="start-title" className={styles.title}>
+                🚁 GeoCopter
+            </h1>
 
             <div className={styles.modal}>
                 {view === 'settings' && (
@@ -121,38 +142,51 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                             <div className={styles.careerScore}>
                                 {t('totalCareerScore')}: {totalCareerScore.toLocaleString()}
                             </div>
-                            <select
-                                value={language}
-                                onChange={(e) => setLanguage(e.target.value as Language)}
-                                className={styles.languageSelect}
-                            >
-                                <option value="en">🇬🇧 EN</option>
-                                <option value="nl">🇳🇱 NL</option>
-                                <option value="es">🇪🇸 ES</option>
-                                <option value="zh">🇨🇳 ZH</option>
-                                <option value="hi">🇮🇳 HI</option>
-                                <option value="ar">🇸🇦 AR</option>
-                                <option value="fr">🇫🇷 FR</option>
-                                <option value="de">🇩🇪 DE</option>
-                                <option value="pt">🇵🇹 PT</option>
-                                <option value="it">🇮🇹 IT</option>
-                            </select>
+                            <div className={styles.topControls}>
+                                <button
+                                    type="button"
+                                    onClick={onToggleMute}
+                                    className={styles.muteButton}
+                                    aria-label={isMuted ? t('unmute') : t('mute')}
+                                    title={isMuted ? t('unmute') : t('mute')}
+                                >
+                                    {isMuted ? '🔇' : '🔊'}
+                                </button>
+                                <select
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value as Language)}
+                                    className={styles.languageSelect}
+                                    aria-label={t('selectLanguage')}
+                                >
+                                    <option value="en">🇬🇧 EN</option>
+                                    <option value="nl">🇳🇱 NL</option>
+                                    <option value="es">🇪🇸 ES</option>
+                                    <option value="zh">🇨🇳 ZH</option>
+                                    <option value="hi">🇮🇳 HI</option>
+                                    <option value="ar">🇸🇦 AR</option>
+                                    <option value="fr">🇫🇷 FR</option>
+                                    <option value="de">🇩🇪 DE</option>
+                                    <option value="pt">🇵🇹 PT</option>
+                                    <option value="it">🇮🇹 IT</option>
+                                </select>
+                            </div>
                         </div>
 
                         {/* Region Selection */}
                         <div className={styles.fieldGroup}>
-                            <label className={styles.fieldLabel}>
+                            <label htmlFor="region-select" className={styles.fieldLabel}>
                                 {t('selectRegion')}:
                             </label>
                             <select
+                                id="region-select"
                                 value={activeRegion.id}
                                 onChange={(e) => {
-                                    const selected = REGIONS.find(r => r.id === e.target.value);
+                                    const selected = REGIONS.find((r) => r.id === e.target.value);
                                     if (selected) setActiveRegion(selected);
                                 }}
                                 className={styles.regionSelect}
                             >
-                                {REGIONS.map(region => (
+                                {REGIONS.map((region) => (
                                     <option key={region.id} value={region.id}>
                                         {t(REGION_LABEL_KEYS[region.id])}
                                     </option>
@@ -162,25 +196,33 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
                         {/* Aircraft Selection */}
                         <div className={styles.fieldGroup}>
-                            <label className={styles.fieldLabel}>
-                                {t('selectAircraft')}:
-                            </label>
+                            <div className={styles.fieldLabel}>{t('selectAircraft')}:</div>
                             <div className={styles.aircraftGrid}>
-                                {UNLOCKABLE_AIRCRAFT.map(aircraft => {
+                                {UNLOCKABLE_AIRCRAFT.map((aircraft) => {
                                     const isLocked = totalCareerScore < aircraft.requiredScore;
                                     const aircraftLabelKey = AIRCRAFT_LABEL_KEYS[aircraft.id];
                                     const aircraftName = aircraftLabelKey ? t(aircraftLabelKey) : aircraft.name;
                                     const isActive = activeAircraft.id === aircraft.id;
+                                    const label = isLocked
+                                        ? `${aircraftName} (${t('unlocksAt', { score: aircraft.requiredScore.toLocaleString() })})`
+                                        : aircraftName;
                                     return (
                                         <button
+                                            type="button"
                                             key={aircraft.id}
                                             disabled={isLocked}
                                             onClick={() => setActiveAircraft(aircraft)}
-                                            title={isLocked ? t('unlocksAt', { score: aircraft.requiredScore.toLocaleString() }) : aircraftName}
+                                            title={label}
+                                            aria-label={label}
+                                            aria-pressed={isActive}
                                             className={`${styles.aircraftButton} ${isActive ? styles.aircraftButtonActive : ''}`}
                                         >
-                                            {aircraft.sprite}
-                                            {isLocked && <div className={styles.lockBadge}>🔒</div>}
+                                            <span aria-hidden="true">{aircraft.sprite}</span>
+                                            {isLocked && (
+                                                <div className={styles.lockBadge} aria-hidden="true">
+                                                    🔒
+                                                </div>
+                                            )}
                                         </button>
                                     );
                                 })}
@@ -190,20 +232,21 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         {/* High Score Target */}
                         {highScore > 0 && (
                             <div className={styles.bestScore}>
-                                {t('yourBestScore')}:{' '}
-                                <span className={styles.bestScoreValue}>{highScore}</span>
+                                {t('yourBestScore')}: <span className={styles.bestScoreValue}>{highScore}</span>
                             </div>
                         )}
 
                         {/* Actions */}
                         <div className={styles.actionRow}>
                             <button
+                                type="button"
                                 onClick={() => setView('settings')}
                                 className={styles.secondaryButton}
                             >
                                 ⚙️ {t('settings')}
                             </button>
                             <button
+                                type="button"
                                 className={styles.startButton}
                                 onClick={handleStart}
                                 disabled={categories.length === 0 || isLoadingRegion}
@@ -217,9 +260,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         <h3 className={styles.sectionHeading}>{t('targetTypes')}:</h3>
 
                         <div className={styles.categoryGrid}>
-                            {CATEGORY_GROUPS.map(group => {
-                                const isChecked = group.types.some(type => categories.includes(type));
-                                const remainingIfUnchecked = categories.filter(c => !group.types.includes(c));
+                            {CATEGORY_GROUPS.map((group) => {
+                                const isChecked = group.types.some((type) => categories.includes(type));
+                                const remainingIfUnchecked = categories.filter((c) => !group.types.includes(c));
                                 const isDisabled = isChecked && remainingIfUnchecked.length === 0;
                                 return (
                                     <label
@@ -253,6 +296,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         </label>
 
                         <button
+                            type="button"
                             onClick={() => setView('main')}
                             className={`${styles.secondaryButton} ${styles.fullWidthButton}`}
                         >

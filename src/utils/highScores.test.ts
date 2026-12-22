@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    getContextKey,
-    parseHighScores,
-    recordHighScore,
-    calculateTotalHighScore,
-} from './highScores';
+import { getContextKey, parseHighScores, recordHighScore, calculateTotalHighScore } from './highScores';
 
 describe('highScores utilities', () => {
     describe('getContextKey', () => {

@@ -7,8 +7,7 @@ export function getDistanceInKm(lat1: number, lon1: number, lat2: number, lon2: 
     const dLon = deg2rad(lon2 - lon1);
     const a =
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
 }
@@ -29,8 +28,7 @@ export function getBearing(lat1: number, lon1: number, lat2: number, lon2: numbe
     const lam2 = deg2rad(lon2);
 
     const y = Math.sin(lam2 - lam1) * Math.cos(phi2);
-    const x = Math.cos(phi1) * Math.sin(phi2) -
-        Math.sin(phi1) * Math.cos(phi2) * Math.cos(lam2 - lam1);
+    const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(lam2 - lam1);
     const theta = Math.atan2(y, x);
     return (rad2deg(theta) + 360) % 360;
 }
@@ -52,8 +50,7 @@ export function isPointInPolygon(lat: number, lng: number, polygon: [number, num
         const xj = polygon[j][0];
         const yj = normalizeLngToReference(polygon[j][1], lng);
 
-        const intersect = ((yi > lng) !== (yj > lng)) &&
-            (lat < (xj - xi) * (lng - yi) / (yj - yi) + xi);
+        const intersect = yi > lng !== yj > lng && lat < ((xj - xi) * (lng - yi)) / (yj - yi) + xi;
 
         if (intersect) isInside = !isInside;
     }
@@ -101,9 +98,7 @@ function closestPointOnSegment(
 function getLineSegments(lineInput: [number, number][] | [number, number][][]): [number, number][][] {
     if (lineInput.length === 0) return [];
     const isMultiLine = Array.isArray(lineInput[0]?.[0]);
-    return isMultiLine
-        ? (lineInput as [number, number][][])
-        : [lineInput as [number, number][]];
+    return isMultiLine ? (lineInput as [number, number][][]) : [lineInput as [number, number][]];
 }
 
 // Check each segment of a polyline to see if the point is within the threshold distance

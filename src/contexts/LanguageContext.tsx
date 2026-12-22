@@ -10,7 +10,7 @@ interface LanguageContextType {
 // Provide a dummy default to satisfy TS before the provider mounts
 const defaultContext: LanguageContextType = {
     language: 'en',
-    setLanguage: () => { },
+    setLanguage: () => {},
     t: (key) => key as string,
 };
 
@@ -29,7 +29,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 return browserLang;
             }
         } catch {
-            console.error("Local storage error");
+            console.error('Local storage error');
         }
         return 'en';
     });
@@ -48,23 +48,22 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
     }, []);
 
-    const t = useCallback((key: TranslationKey, params?: Record<string, string | number>): string => {
-        let text = translations[language][key] || translations['en'][key] || key;
+    const t = useCallback(
+        (key: TranslationKey, params?: Record<string, string | number>): string => {
+            let text = translations[language][key] || translations['en'][key] || key;
 
-        if (params) {
-            Object.entries(params).forEach(([paramKey, paramValue]) => {
-                text = text.replaceAll('{' + paramKey + '}', String(paramValue));
-            });
-        }
+            if (params) {
+                Object.entries(params).forEach(([paramKey, paramValue]) => {
+                    text = text.replaceAll('{' + paramKey + '}', String(paramValue));
+                });
+            }
 
-        return text;
-    }, [language]);
-
-    return (
-        <LanguageContext.Provider value={{ language, setLanguage, t }}>
-            {children}
-        </LanguageContext.Provider>
+            return text;
+        },
+        [language],
     );
+
+    return <LanguageContext.Provider value={{ language, setLanguage, t }}>{children}</LanguageContext.Provider>;
 };
 
 // eslint-disable-next-line react-refresh/only-export-components

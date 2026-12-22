@@ -60,23 +60,14 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
 
 ## P3 — Proactive UX, Gameplay & CI/Ops Suggestions
 
-- [ ] **1. Accessibility (a11y)**
-  - Add `Escape` key shortcut to pause/quit to menu, proper `<label htmlFor>` / `aria-label` on selects and icon-only aircraft buttons, `aria-live="polite"` for target updates and `foundCity` announcements, non-color indicators (bars/icons) alongside `Weak`/`Medium`/`Strong` signal colors, and `@media (prefers-reduced-motion: reduce)` handling for `pulse` and `hoverAnim`.
+- [x] **1. Accessibility (a11y)**
+  - **Resolution:** Added `Escape` pause toggle, `htmlFor`/`aria-label`/`aria-pressed` and `role="dialog"` semantics across `StartScreen`, `GameOverScreen`, and pause modal, `aria-live="polite"` target/toast announcements, a colorblind-safe 3-bar signal strength meter in `HUD`, and `@media (prefers-reduced-motion: reduce)` handling across `index.css` and CSS Modules.
 
-- [ ] **2. Gameplay & player-experience polish**
-  - **Pause / resume** (manual button + auto-pause on `document.visibilitychange` when switching tabs).
-  - **Audio mute & volume toggle** persisted in `localStorage`.
-  - **Aircraft unlock celebration** on `GameOverScreen` when career score crosses a new threshold.
-  - **Round summary** showing found targets count and briefly revealing the last missed target on the map when time runs out.
-  - **Persist `activeRegion` and `activeAircraft`** in `localStorage` so returning players resume with their preferred setup.
-  - **Skip target** option with a small time penalty for players who get stuck.
+- [x] **2. Gameplay & player-experience polish**
+  - **Resolution:** Added pause/resume modal with `document.visibilitychange` auto-pause, persistent mute toggle (`geocopter_muted`), skip target with `-10s` penalty, aircraft unlock celebration banner on `GameOverScreen` (`getNewlyUnlockedAircraft`), round summary showing `targetsFound` and revealing the missed target on the map behind the translucent dialog, and persisted `activeRegion`/`activeAircraft` (`geocopter_region`, `geocopter_aircraft`).
 
-- [ ] **3. Mobile & PWA polish**
-  - Use `100dvh` (with `100vh` fallback) in `src/index.css` to avoid iOS Safari address-bar clipping.
-  - Guard Fullscreen API calls cleanly with feature detection so browsers without support (e.g., iPhone Safari) don't log console noise.
-  - Add a Web App Manifest and service worker for installability and cached UI shell.
+- [x] **3. Mobile & PWA polish**
+  - **Resolution:** Added `100dvh` with `100vh` fallback on root/shell/map containers, clean Fullscreen API feature detection (`fullscreenEnabled` / `webkitFullscreenEnabled`) without console noise, `public/manifest.webmanifest`, `public/sw.js` (same-origin shell/asset caching only), and production SW registration in `src/main.tsx`.
 
-- [ ] **4. CI/CD & repo ops polish**
-  - Add **Prettier** (or formatting check) to `package.json` and `.github/workflows/ci-deploy.yml`.
-  - Add `.github/dependabot.yml` for automated npm and GitHub Actions updates.
-  - Add a **CI bundle/asset size budget check** failing the build if any single file in `dist/` exceeds a threshold (e.g., 500 KB) so oversized assets like the 26.3 MB MP3 cannot slip in again.
+- [x] **4. CI/CD & repo ops polish**
+  - **Resolution:** Added Prettier (`.prettierrc`, `.prettierignore`, `format`/`format:check`), `.github/dependabot.yml` (weekly npm + GitHub Actions updates), and `scripts/check-bundle-size.mjs` (500 KiB per-file limit in `dist/`), all wired into `npm run check` and `.github/workflows/ci-deploy.yml`.

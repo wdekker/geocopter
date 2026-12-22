@@ -18,7 +18,8 @@ The original C64 game sparked fierce geographic competitions in school classroom
 - **Endless Exploration:** The global map features seamless longitudinal wrapping, allowing you to fly continuously around the Earth!
 - **Hardcore Mode:** Test your true geographic knowledge by turning off city labels and geographical borders.
 - **Proximity Radar & Compass:** Use the signal strength indicator (Weak, Medium, Strong) and dynamic compass hint to triangulate your target.
-- **Persistent High Scores:** Compete against yourself! Scores are saved locally via `localStorage` and filter independently per region and difficulty.
+- **Persistent High Scores & Unlocks:** Scores are saved per region and difficulty via `localStorage`, unlocking new aircraft as your career score grows (with unlock celebrations on the end-of-round summary).
+- **Accessible & Mobile-Ready:** Pause/resume (`Escape` or auto-pause when switching tabs), persistent mute toggle, skip target (`-10s` penalty), colorblind-safe signal meter, Arabic RTL support, `prefers-reduced-motion`, and installable PWA shell.
 - **Procedural Audio:** Retro-inspired synthesized 8-bit sound effects.
 
 ## How to Play
@@ -63,7 +64,7 @@ The original C64 game sparked fierce geographic competitions in school classroom
 
 ## Quality Checks & Deployment
 
-Run the full local verification suite (lint, typecheck, dataset/i18n validation, unit tests, and production build):
+Run the full local verification suite (lint, typecheck, dataset/i18n validation, unit tests, formatting, production build, and asset size budget):
 
 ```bash
 npm run check
