@@ -4,7 +4,7 @@
 
 A nostalgic, top-down geography flight simulator built with React and Leaflet! Navigate your helicopter across the world map to locate hidden cities before the fuel timer runs out.
 
-![GeoCopter Screenshot](./public/screenshot.png)
+![GeoCopter Screenshot](./docs/screenshot.png)
 
 ## Origin & Inspiration
 This game is a passionate modern recreation of the classic Commodore 64 game **"Geography Europe"** (Topografie Europa), originally authored by **Cees Kramer** of the legendary Dutch software company **RadarSoft** in 1984. 

@@ -33,10 +33,11 @@
 ```text
 .
 ├── .github/workflows/ci-deploy.yml   # CI checks & GitHub Pages deploy
+├── docs/
+│   └── screenshot.png                # README screenshot (kept out of dist/)
 ├── public/
 │   ├── CNAME                         # Custom domain (geocopter.dekker.dev) — DO NOT DELETE
 │   ├── favicon.svg
-│   ├── screenshot.png
 │   └── sounds/                       # Pre-built audio loops and SFX
 ├── scripts/
 │   ├── check-data.mjs                # Dataset & translation validation script

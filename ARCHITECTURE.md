@@ -123,5 +123,4 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 ## Known Architectural Constraints
 
 Several optimization and polish items remain tracked with concrete locations and acceptance criteria in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), notably:
-- Auditing whether `public/screenshot.png` (1.2 MB) needs to be deployed in `dist/`.
 - Missing automated unit tests (Vitest) and partial non-English translations.

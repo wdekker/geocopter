@@ -34,10 +34,9 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
   - **Problem:** For large polygons/rivers (`area`/`line`), `Map.tsx` calculated `dist` and `bearing` only to the single centroid `(lat, lng)`.
   - **Resolution:** Added antimeridian-safe `getNearestPointOnCity(lat, lng, target)` (returning `distanceKm`, `nearestLat`, `nearestLng`, and `inside`) and updated both render-time signal/visibility/bearing and event-driven collision detection in `Map.tsx` to use it.
 
-- [ ] **4. Audit `public/screenshot.png` deployment necessity** (`public/screenshot.png`)
-  - **Problem:** `public/screenshot.png` (1.3 MB) is only referenced by `README.md` (`./public/screenshot.png`), yet Vite copies it into `dist/` and deploys it to `gh-pages`.
-  - **Fix:** Check whether any external site links to `https://geocopter.dekker.dev/screenshot.png`. If not, move it to `docs/screenshot.png` and update the `README.md` image link (or compress it to WebP/optimized PNG).
-  - **Acceptance:** `dist/` no longer ships unreferenced large images.
+- [x] **4. Audit `public/screenshot.png` deployment necessity** (`docs/screenshot.png`, `README.md`)
+  - **Problem:** `public/screenshot.png` (1.3 MB) was only referenced by `README.md`, yet Vite copied it into `dist/` and deployed it to `gh-pages`.
+  - **Resolution:** Moved `public/screenshot.png` to `docs/screenshot.png` and updated `README.md` so it is no longer published to `gh-pages`.
 
 ## P2 — Code Quality, Testing, i18n & Maintainability
 
