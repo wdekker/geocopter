@@ -18,6 +18,7 @@ export function useAudio() {
     const audioRefs = useRef<Record<string, HTMLAudioElement>>({});
 
     useEffect(() => {
+        const audios = audioRefs.current;
         // Preload all sounds
         Object.entries(SOUND_FILES).forEach(([key, path]) => {
             const audio = new Audio(path);
@@ -27,12 +28,12 @@ export function useAudio() {
             } else {
                 audio.volume = 0.6; // UI sounds
             }
-            audioRefs.current[key] = audio;
+            audios[key] = audio;
         });
 
         return () => {
             // Cleanup: stop any playing audio on unmount
-            Object.values(audioRefs.current).forEach(audio => {
+            Object.values(audios).forEach(audio => {
                 audio.pause();
                 audio.currentTime = 0;
             });

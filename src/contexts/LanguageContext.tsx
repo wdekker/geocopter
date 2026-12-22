@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { translations, type Language, type TranslationKey } from '../i18n/translations';
 
 interface LanguageContextType {
@@ -18,27 +18,21 @@ const defaultContext: LanguageContextType = {
 export const LanguageContext = createContext<LanguageContextType>(defaultContext);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [language, setLanguageState] = useState<Language>('en'); // Default
-
-    // On mount, read from local storage or browser preference
-    useEffect(() => {
+    const [language, setLanguageState] = useState<Language>(() => {
         try {
-            const saved = window.localStorage.getItem('geocopter_language') as Language;
+            const saved = window.localStorage.getItem('geocopter_language') as Language | null;
             if (saved && translations[saved]) {
-                // eslint-disable-next-line react-hooks/set-state-in-effect
-                setLanguageState(saved);
-            } else {
-                // Try to infer from browser if not actively saved
-                const browserLang = navigator.language.split('-')[0] as Language;
-                if (translations[browserLang]) {
-                    // eslint-disable-next-line react-hooks/set-state-in-effect
-                    setLanguageState(browserLang);
-                }
+                return saved;
+            }
+            const browserLang = navigator.language.split('-')[0] as Language;
+            if (translations[browserLang]) {
+                return browserLang;
             }
         } catch {
             console.error("Local storage error");
         }
-    }, []);
+        return 'en';
+    });
 
     const setLanguage = (lang: Language) => {
         setLanguageState(lang);

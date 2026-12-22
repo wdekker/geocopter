@@ -158,7 +158,7 @@ export const HUD: React.FC<HUDProps> = ({ score, timeRemaining, targetCity, targ
                     alignItems: 'center',
                     minWidth: '120px'
                 }}>
-                    <div style={{ fontSize: '1.2rem', textTransform: 'uppercase', letterSpacing: '2px', color: '#aaa' }}>Score</div>
+                    <div style={{ fontSize: '1.2rem', textTransform: 'uppercase', letterSpacing: '2px', color: '#aaa' }}>{t('score')}</div>
                     <div style={{ fontSize: '2.5rem', fontWeight: 'bold' }}>{score}</div>
                 </div>
             </div>

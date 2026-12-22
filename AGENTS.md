@@ -1,0 +1,103 @@
+# AGENTS.md — Instructions for Follow-Up Sessions
+
+## Project Overview
+
+**GeoCopter** is a browser-based, top-down geography flight game inspired by the 1984 Commodore 64 classic *Topografie Europa* (Cees Kramer / RadarSoft). Players pilot an aircraft over interactive maps to locate cities and natural features before a 120-second timer expires.
+
+- **Live site:** https://geocopter.dekker.dev
+- **Repository:** https://github.com/wdekker/geocopter
+- **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Prioritized roadmap & tech debt:** [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md)
+- **OSM data pipeline:** [OSM_DATA_GENERATION.md](OSM_DATA_GENERATION.md)
+
+## Commands Reference
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite dev server (`http://localhost:5173`) |
+| `npm run lint` | Run ESLint across all `*.ts` / `*.tsx` files |
+| `npm run typecheck` | Run TypeScript project-reference check (`tsc -b`) |
+| `npm run check:data` | Validate regional datasets, bounds, geometries, duplicates, and i18n parity |
+| `npm run build` | Typecheck + Vite production build into `dist/` |
+| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `build` |
+| `npm run preview` | Preview production `dist/` bundle locally |
+| `node scripts/fetch_osm.mjs <region.ts>` | Refresh OpenStreetMap boundaries for a region file |
+| `node generate_sounds.js` | Regenerate procedural `.wav` assets in `public/sounds/` |
+
+## Tech Stack & Repository Structure
+
+- **Runtime:** React 19, TypeScript 5.9, Vite 5, Leaflet 1.9 + React-Leaflet 5
+- **Tooling:** ESLint 9 (`typescript-eslint`, `eslint-plugin-react-hooks` v7, `eslint-plugin-react-refresh`), GitHub Actions -> `gh-pages`
+- **No backend:** Entirely static SPA using `localStorage` and external tile layers (OpenStreetMap & ArcGIS World Imagery)
+
+```text
+.
+├── .github/workflows/ci-deploy.yml   # CI checks & GitHub Pages deploy
+├── public/
+│   ├── CNAME                         # Custom domain (geocopter.dekker.dev) — DO NOT DELETE
+│   ├── favicon.svg
+│   ├── screenshot.png
+│   └── sounds/                       # Pre-built audio loops and SFX
+├── scripts/
+│   ├── check-data.mjs                # Dataset & translation validation script
+│   └── fetch_osm.mjs                 # Nominatim geometry fetcher & simplifier
+├── src/
+│   ├── App.tsx                       # Root shell & LanguageProvider
+│   ├── main.tsx                      # React mount point
+│   ├── index.css                     # Global styles, keyframes, responsive overrides
+│   ├── components/
+│   │   ├── Map.tsx                   # Game state machine, timer, collision loop, MapContainer
+│   │   ├── Helicopter.tsx            # rAF flight loop, keyboard/pointer/touch input, sprite
+│   │   ├── HUD.tsx                   # In-game target, signal radar, compass, timer, score
+│   │   ├── StartScreen.tsx           # Menu & settings views (region, aircraft, categories, i18n)
+│   │   └── GameOverScreen.tsx        # End-of-round summary & new high score badge
+│   ├── contexts/
+│   │   └── LanguageContext.tsx       # i18n context, lazy localStorage/browser detection
+│   ├── data/
+│   │   ├── types.ts                  # City & Region interfaces
+│   │   ├── cities.ts                 # Region registry & worldCities aggregation
+│   │   ├── unlockables.ts            # Aircraft sprites, score thresholds, sound IDs
+│   │   └── regions/*.ts              # Regional datasets (netherlands, europe, asia, africa, americas, oceania)
+│   ├── hooks/
+│   │   ├── useAudio.ts               # Preloads & plays SFX / looping aircraft audio
+│   │   ├── useControls.ts            # WASD / Arrow key state hook
+│   │   └── useHighScores.ts          # Per-(region, mode) localStorage high score persistence
+│   ├── i18n/
+│   │   └── translations.ts           # 10-locale UI string dictionary
+│   └── utils/
+│       └── distance.ts               # Haversine, bearing, ray-casting, segment distance
+├── generate_sounds.js                # Procedural audio generator (uses wavefile devDep)
+└── vite.config.ts
+```
+
+## Coding Conventions & Guardrails
+
+1. **Strict TypeScript (`tsconfig.app.json`):**
+   - `erasableSyntaxOnly` is enabled — do **not** use `enum` or parameter properties; use union types and `as const`.
+   - `verbatimModuleSyntax` is enabled — always use `import type` for type-only imports.
+   - `strict`, `noUnusedLocals`, and `noUnusedParameters` are enforced. Avoid `any`; type browser extensions and GeoJSON/geometry structures explicitly.
+2. **React 19 & `eslint-plugin-react-hooks` v7:**
+   - Initialize state from `localStorage` or `navigator` via lazy `useState(() => ...)` initializers rather than calling `setState` inside `useEffect`.
+   - Avoid side effects (like `setState` on other states, `map.panTo`, or `saveScore`) inside state updater callbacks (`setFoo(prev => ...)`). See `IMPROVEMENT_PLAN.md` P0 for remaining legacy sites in `Map.tsx` and `Helicopter.tsx`.
+3. **Geospatial Coordinate Convention:**
+   - **Leaflet & `src/data/regions/*.ts` use `[lat, lng]`.**
+   - **GeoJSON & Nominatim API responses use `[lng, lat]`.** Always swap when converting external geometry into `src/data/regions/*.ts`.
+4. **Data & i18n Rules:**
+   - `worldCities` in `src/data/cities.ts` aggregates `europe`, `asia`, `africa`, `americas`, and `oceania` — it intentionally excludes `netherlands` (which is a fine-grained local map).
+   - Every dataset or translation change **must** pass `npm run check:data`.
+   - Every locale in `src/i18n/translations.ts` must maintain exact key parity with `en` and non-empty strings.
+5. **Repository Hygiene:**
+   - **Never delete `public/CNAME`** — GitHub Pages depends on it for `geocopter.dekker.dev`.
+   - **Never commit `.vite/`, `dist/`, or `node_modules/`.**
+   - Do not modify `public/sounds/eagle.mp3` casually without verifying it plays cleanly in browsers (see P1 in `IMPROVEMENT_PLAN.md` for planned re-encoding from 26.3 MB).
+
+## Verification Checklist Before Finishing
+
+1. Run `npm run check` and ensure it exits with code `0` (lint, typecheck, data validation, production build).
+2. If you changed `public/` assets or Vite config, verify `dist/CNAME` is present after `npm run build`.
+3. If you added or completed work tracked in `IMPROVEMENT_PLAN.md`, update its checkboxes/status so the next session has accurate state.
+4. Inspect `git status -sb` to confirm no stray cache or temporary files are staged.
+
+## Picking Next Work
+
+Read [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) from top to bottom and work in priority order (**P0 -> P1 -> P2 -> P3**) unless the user directs otherwise. Tackle P0 gameplay correctness and React lifecycle fixes before larger refactors or new features.

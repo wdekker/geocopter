@@ -29,22 +29,6 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
     return R * c;
 }
 
-// Calculate bounding box diagonal
-function getBoundingBoxDiagonalKm(coords) {
-    if (!coords || coords.length === 0) return 0;
-    let minLat = Infinity, maxLat = -Infinity;
-    let minLng = Infinity, maxLng = -Infinity;
-    
-    for (const p of coords) {
-        if (p[1] < minLat) minLat = p[1];
-        if (p[1] > maxLat) maxLat = p[1];
-        if (p[0] < minLng) minLng = p[0];
-        if (p[0] > maxLng) maxLng = p[0];
-    }
-    
-    return getDistanceKm(minLat, minLng, maxLat, maxLng);
-}
-
 // Douglas-Peucker simplification
 function getSqSegDist(p, p1, p2) {
     let x = p1[0], y = p1[1];
@@ -145,13 +129,10 @@ async function run() {
         const middle = match[2];
         const type = match[3];
         
-        let country = '';
         let origLat = 0;
         let origLng = 0;
-        const countryMatch = middle.match(/country:\s*"([^"]+)"/);
         const latMatch = middle.match(/lat:\s*([0-9.-]+)/);
         const lngMatch = middle.match(/lng:\s*([0-9.-]+)/);
-        if (countryMatch) country = countryMatch[1];
         if (latMatch) origLat = parseFloat(latMatch[1]);
         if (lngMatch) origLng = parseFloat(lngMatch[1]);
         
@@ -165,10 +146,7 @@ async function run() {
         let cleanBase = fullStr.replace(/,\s*(?:area|line):\s*\[[\s\S]*?(?=\s*\})/g, ''); 
         if (!cleanBase.endsWith('}')) cleanBase += ' }'; 
         
-        let queryParams = `q=${encodeURIComponent(name)}`;
-        // if (country) {
-        //     queryParams += `&country=${encodeURIComponent(country)}`;
-        // }
+        const queryParams = `q=${encodeURIComponent(name)}`;
         
         const url = `https://nominatim.openstreetmap.org/search.php?${queryParams}&format=jsonv2&polygon_geojson=1&limit=50`;
         

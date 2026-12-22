@@ -68,31 +68,39 @@ export const GameMap: React.FC = () => {
     const [hardcoreMode, setHardcoreModeState] = useState<boolean>(() => {
         try {
             return window.localStorage.getItem('geocopter_hardcore') === 'true';
-        } catch { }
+        } catch {
+            /* ignore localStorage errors */
+        }
         return false;
     });
 
     const setHardcoreMode = (mode: boolean) => {
         setHardcoreModeState(mode);
-        try { window.localStorage.setItem('geocopter_hardcore', String(mode)); } catch { }
+        try {
+            window.localStorage.setItem('geocopter_hardcore', String(mode));
+        } catch {
+            /* ignore localStorage errors */
+        }
     };
 
     const [categories, setCategoriesState] = useState<string[]>(() => {
         try {
             const saved = window.localStorage.getItem('geocopter_categories');
             if (saved) return JSON.parse(saved);
-        } catch { }
+        } catch {
+            /* ignore localStorage errors */
+        }
         return ['city'];
     });
 
     const setCategories = (cats: string[]) => {
         setCategoriesState(cats);
-        try { window.localStorage.setItem('geocopter_categories', JSON.stringify(cats)); } catch { }
+        try {
+            window.localStorage.setItem('geocopter_categories', JSON.stringify(cats));
+        } catch {
+            /* ignore localStorage errors */
+        }
     };
-
-    const [showTarget, setShowTarget] = useState(false);
-    const [signalStrength, setSignalStrength] = useState('Weak');
-    const [bearing, setBearing] = useState(0);
 
     const assignNewTarget = useCallback((region: Region = activeRegion, activeCategories: string[] = categories) => {
         let availableCities = region.cities.filter(c => activeCategories.includes(c.type || 'city'));
@@ -123,8 +131,6 @@ export const GameMap: React.FC = () => {
         setTimeRemaining(MAX_GAME_TIME_SECONDS);
         assignNewTarget(region, activeCategories);
         setMessage('');
-        setShowTarget(false);
-        setSignalStrength('Weak');
         setGameState('PLAYING');
         playSound('start');
         playSound(activeAircraft.soundId as SoundType);
@@ -161,62 +167,57 @@ export const GameMap: React.FC = () => {
         return () => clearInterval(interval);
     }, [gameState, timeRemaining, activeRegion.id, hardcoreMode, score, saveScore, playSound, stopSound, activeAircraft.soundId]);
 
-    // Check collision loop
-    useEffect(() => {
-        if (gameState !== 'PLAYING') return;
+    // Derived proximity & collision metrics computed during render
+    let bearing = 0;
+    let showTarget = false;
+    let signalStrength = 'Weak';
+    let isCollision = false;
 
+    if (gameState === 'PLAYING') {
         const dist = getDistanceInKm(helicopterPos[0], helicopterPos[1], currentTarget.lat, currentTarget.lng);
-        const heading = getBearing(helicopterPos[0], helicopterPos[1], currentTarget.lat, currentTarget.lng);
-
-        setBearing(heading);
+        bearing = getBearing(helicopterPos[0], helicopterPos[1], currentTarget.lat, currentTarget.lng);
 
         // Apply Proximity Scale based on region
         const visibilityThresh = BASE_VISIBILITY_THRESHOLD_KM * activeRegion.proximityScale;
         const mediumThresh = BASE_MEDIUM_SIGNAL_THRESHOLD_KM * activeRegion.proximityScale;
         const collisionThresh = BASE_COLLISION_THRESHOLD_KM * activeRegion.proximityScale;
 
-        // Check geometries for visibility and collision
-        let isVisible = false;
-        let isCollision = false;
-
         // Note: For geometric polygons we still calculate "dist" to the center point just for the
         // "Signal Strength" meter, since calculating shortest distance to every vertex every frame is expensive
         // The collision however will be precise.
+        showTarget = dist < visibilityThresh;
         if (currentTarget.area) {
-            isVisible = dist < visibilityThresh;
             // For large polygons, we just check if the point is strictly inside them, no extra radius buffer needed.
             isCollision = isPointInPolygon(helicopterPos[0], helicopterPos[1], currentTarget.area);
         } else if (currentTarget.line) {
-            isVisible = dist < visibilityThresh;
             isCollision = isPointNearLineSegments(helicopterPos[0], helicopterPos[1], currentTarget.line, collisionThresh);
         } else {
             // Standard point behavior
-            isVisible = dist < visibilityThresh;
             isCollision = dist < collisionThresh;
         }
 
-        // Update proximity states
-        setShowTarget(isVisible);
-
         if (dist < visibilityThresh) {
-            setSignalStrength('Strong');
+            signalStrength = 'Strong';
         } else if (dist < mediumThresh) {
-            setSignalStrength('Medium');
-        } else {
-            setSignalStrength('Weak');
+            signalStrength = 'Medium';
         }
+    }
 
-        if (isCollision) {
-            playSound('success');
-            setScore(s => s + (hardcoreMode ? 200 : 100)); // Double points for hardcore
-            setMessage(t('foundCity', { city: currentTarget.name }));
+    // Handle collision side effects
+    useEffect(() => {
+        if (gameState !== 'PLAYING' || !isCollision) return;
 
-            // Clear message after 2s
-            setTimeout(() => setMessage(''), 2500);
+        /* eslint-disable react-hooks/set-state-in-effect -- event-driven collision refactor tracked in IMPROVEMENT_PLAN.md P0 #2 */
+        playSound('success');
+        setScore(s => s + (hardcoreMode ? 200 : 100)); // Double points for hardcore
+        setMessage(t('foundCity', { city: currentTarget.name }));
 
-            assignNewTarget();
-        }
-    }, [helicopterPos, currentTarget, assignNewTarget, hardcoreMode, gameState, activeRegion, playSound, t]);
+        // Clear message after 2.5s
+        setTimeout(() => setMessage(''), 2500);
+
+        assignNewTarget();
+        /* eslint-enable react-hooks/set-state-in-effect */
+    }, [gameState, isCollision, currentTarget.name, assignNewTarget, hardcoreMode, playSound, t]);
 
     return (
         <div

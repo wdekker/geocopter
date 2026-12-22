@@ -4,6 +4,10 @@ import { UNLOCKABLE_AIRCRAFT, type Aircraft } from '../data/unlockables';
 import { useTranslation } from '../contexts/LanguageContext';
 import type { Language } from '../i18n/translations';
 
+interface FullscreenDocumentElement extends HTMLElement {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+}
+
 interface StartScreenProps {
     onStart: (region: Region, hardcore: boolean, categories: string[]) => void;
     activeRegion: Region;
@@ -50,13 +54,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
     const handleStart = () => {
         try {
-            const docEl = document.documentElement as any;
+            const docEl = document.documentElement as FullscreenDocumentElement;
             if (docEl.requestFullscreen) {
-                docEl.requestFullscreen().catch((err: any) => console.log(err));
+                docEl.requestFullscreen().catch((err: unknown) => console.log(err));
             } else if (docEl.webkitRequestFullscreen) { // Safari
                 docEl.webkitRequestFullscreen();
-            } else if (docEl.msRequestFullscreen) { // IE11
-                docEl.msRequestFullscreen();
             }
         } catch (e) {
             console.log("Fullscreen API error", e);

@@ -56,10 +56,26 @@ The original C64 game sparked fierce geographic competitions in school classroom
 5. Open `http://localhost:5173` in your browser.
 
 ## Tech Stack
-- **React 18** (Vite template)
+- **React 19** (Vite template)
 - **TypeScript**
 - **Leaflet / React-Leaflet** (Map Engine)
 - **Wavefile API** (Procedural Audio generation)
+
+## Quality Checks & Deployment
+
+Run the full local verification suite (lint, typecheck, dataset/i18n validation, and production build):
+
+```bash
+npm run check
+```
+
+Every push and pull request to `main` runs the same checks via GitHub Actions (`.github/workflows/ci-deploy.yml`). Merges to `main` automatically deploy `dist/` to the `gh-pages` branch once all checks pass.
+
+## Project Documentation
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System overview, state machine, geospatial engine, and data pipeline
+- [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) — Prioritized bug fixes, performance work, and feature roadmap
+- [AGENTS.md](AGENTS.md) — Conventions and verification instructions for follow-up sessions
+- [OSM_DATA_GENERATION.md](OSM_DATA_GENERATION.md) — OpenStreetMap boundary generation methodology
 
 ## Contact & Credits
 - **Source Code**: [GitHub Repository](https://github.com/wdekker/geocopter)

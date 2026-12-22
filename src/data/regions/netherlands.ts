@@ -105,7 +105,6 @@ export const nlCities: City[] = [
     { name: "Naarden", country: "Netherlands", lat: 52.2953, lng: 5.1603, state: "Noord-Holland", type: "city" },
     { name: "Huizen", country: "Netherlands", lat: 52.2989, lng: 5.2433, state: "Noord-Holland", type: "city" },
     { name: "Zutphen", country: "Netherlands", lat: 52.14, lng: 6.1961, state: "Gelderland", type: "city" },
-    { name: "Apeldoorn", country: "Netherlands", lat: 52.21, lng: 5.9694, state: "Gelderland", type: "city" },
     { name: "Nijkerk", country: "Netherlands", lat: 52.2217, lng: 5.4853, state: "Gelderland", type: "city" },
     { name: "Barneveld", country: "Netherlands", lat: 52.14, lng: 5.5847, state: "Gelderland", type: "city" },
     { name: "Oude IJsselstreek", country: "Netherlands", lat: 51.8953, lng: 6.3917, state: "Gelderland", type: "city" },

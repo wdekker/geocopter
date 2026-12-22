@@ -56,12 +56,19 @@ export function isPointInPolygon(lat: number, lng: number, polygon: [number, num
 }
 
 // Check each segment of a polyline to see if the point is within the threshold distance
-export function isPointNearLineSegments(lat: number, lng: number, lineInput: any[], thresholdKm: number): boolean {
+export function isPointNearLineSegments(
+    lat: number,
+    lng: number,
+    lineInput: [number, number][] | [number, number][][],
+    thresholdKm: number,
+): boolean {
     if (!lineInput || lineInput.length === 0) return false;
-    
+
     // Check if it's a nested array [number, number][][] or flat array [number, number][]
-    const isMultiLine = Array.isArray(lineInput[0][0]);
-    const lines = isMultiLine ? lineInput : [lineInput];
+    const isMultiLine = Array.isArray(lineInput[0]?.[0]);
+    const lines: [number, number][][] = isMultiLine
+        ? (lineInput as [number, number][][])
+        : [lineInput as [number, number][]];
 
     for (const line of lines) {
         for (let i = 0; i < line.length - 1; i++) {

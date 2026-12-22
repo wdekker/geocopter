@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
 // Use a distinct key so it doesn't collide with other local projects
 const STORAGE_KEY = 'geocopter_highscores_v1';
@@ -7,19 +7,17 @@ const STORAGE_KEY = 'geocopter_highscores_v1';
 export type HighScoreData = Record<string, number>;
 
 export function useHighScores() {
-    const [highScores, setHighScores] = useState<HighScoreData>({});
-
-    // Load initial from localStorage on mount
-    useEffect(() => {
+    const [highScores, setHighScores] = useState<HighScoreData>(() => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
-                setHighScores(JSON.parse(raw));
+                return JSON.parse(raw) as HighScoreData;
             }
         } catch (e) {
             console.error("Failed to parse high scores from local storage", e);
         }
-    }, []);
+        return {};
+    });
 
     // Helper to generate the composite key
     const getContextKey = (regionId: string, hardcore: boolean) => {

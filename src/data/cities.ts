@@ -82,6 +82,3 @@ export const REGIONS: Region[] = [
         cities: nlCities,
     },
 ];
-
-// Fallback for backwards compatibility
-export const CITIES: City[] = worldCities;
