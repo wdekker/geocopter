@@ -1,0 +1,323 @@
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  color: white;
+  font-family: monospace;
+}
+
+.title {
+  font-size: 4rem;
+  margin: 0 0 20px;
+  text-shadow: 2px 2px 4px #000;
+}
+
+.modal {
+  background-color: #333;
+  padding: 30px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  min-width: 400px;
+  max-width: 500px;
+  box-sizing: border-box;
+}
+
+.settingsHeader {
+  margin-bottom: 20px;
+}
+
+.settingsTitle {
+  color: #aaa;
+  margin: 0 0 5px;
+}
+
+.topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 10px;
+}
+
+.careerScore {
+  font-size: 0.9rem;
+  color: #ffd700;
+}
+
+.languageSelect {
+  padding: 5px;
+  background-color: #222;
+  color: white;
+  border: 1px solid #555;
+  border-radius: 5px;
+}
+
+.fieldGroup {
+  margin-bottom: 20px;
+  text-align: start;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+
+.regionSelect {
+  width: 100%;
+  padding: 10px;
+  font-size: 1.1rem;
+  border-radius: 5px;
+  background-color: #222;
+  color: white;
+  border: 1px solid #555;
+}
+
+.aircraftGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.aircraftButton {
+  font-size: 2rem;
+  padding: 10px;
+  background-color: #222;
+  border: 2px solid #555;
+  border-radius: 8px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.aircraftButtonActive {
+  background-color: #4caf50;
+  border-color: #fff;
+}
+
+.aircraftButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.lockBadge {
+  position: absolute;
+  bottom: -5px;
+  inset-inline-end: -5px;
+  font-size: 1rem;
+  background-color: #f44336;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bestScore {
+  margin-bottom: 15px;
+  text-align: center;
+  font-size: 1.1rem;
+  color: #888;
+}
+
+.bestScoreValue {
+  color: #ffd700;
+  font-weight: bold;
+}
+
+.actionRow {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.secondaryButton {
+  flex: 1;
+  padding: 15px 10px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  background-color: #555;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s, background-color 0.2s;
+}
+
+.secondaryButton:hover {
+  background-color: #666;
+}
+
+.fullWidthButton {
+  width: 100%;
+}
+
+.startButton {
+  flex: 2;
+  padding: 15px 40px;
+  font-size: 1.5rem;
+  font-weight: bold;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s, background-color 0.2s;
+}
+
+.startButton:hover:not(:disabled) {
+  background-color: #45a049;
+}
+
+.startButton:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.startButton:disabled {
+  background-color: #444;
+  color: #888;
+  cursor: not-allowed;
+}
+
+.settingsPanel {
+  text-align: start;
+}
+
+.sectionHeading {
+  margin: 0 0 15px;
+  color: #ccc;
+  font-size: 1.2rem;
+}
+
+.categoryGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.categoryLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: white;
+}
+
+.categoryLabelDisabled {
+  cursor: not-allowed;
+  color: #888;
+}
+
+.categoryCheckbox {
+  margin: 0;
+  margin-inline-end: 10px;
+  width: 18px;
+  height: 18px;
+}
+
+.divider {
+  height: 1px;
+  background-color: #555;
+  margin: 20px 0;
+}
+
+.hardcoreLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 1.2rem;
+  margin-bottom: 25px;
+}
+
+.hardcoreCheckbox {
+  margin: 0;
+  margin-inline-end: 10px;
+  width: 20px;
+  height: 20px;
+}
+
+.footer {
+  margin-top: 25px;
+  text-align: center;
+  color: #888;
+  font-size: 0.85rem;
+}
+
+.footerLink {
+  color: #4caf50;
+  text-decoration: none;
+  margin-inline: 5px;
+}
+
+.footerLine {
+  margin-top: 5px;
+}
+
+.footerDomain {
+  margin-top: 5px;
+  color: #666;
+}
+
+.footerDomainLink {
+  color: #888;
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .title {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+  }
+
+  .modal {
+    width: 95%;
+    min-width: 0;
+    padding: 15px 10px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal > div {
+    margin-bottom: 15px;
+  }
+}
+
+@media (max-width: 600px), (max-height: 700px) {
+  .footer {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  .title {
+    font-size: 1.8rem;
+    margin-bottom: 5px;
+  }
+
+  .modal {
+    padding: 10px 20px;
+    max-height: 95vh;
+  }
+
+  .modal > div {
+    margin-bottom: 10px;
+  }
+
+  .startButton {
+    padding: 10px 20px;
+    font-size: 1.2rem;
+  }
+}

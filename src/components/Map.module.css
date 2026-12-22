@@ -1,0 +1,29 @@
+.container {
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+  touch-action: none;
+}
+
+.map {
+  height: 100%;
+  width: 100%;
+}
+
+.tileErrorBanner {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  padding: 8px 16px;
+  background-color: rgba(180, 35, 24, 0.92);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  text-align: center;
+  max-width: 90vw;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}

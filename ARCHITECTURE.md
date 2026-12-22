@@ -26,38 +26,34 @@ flowchart TD
     MapContainer --> Helicopter["Helicopter.tsx (rAF Loop)"]
 
     Helicopter --> UseControls["useControls.ts (Keyboard)"]
-    GameMap --> UseAudio["useAudio.ts (Audio)"]
-    GameMap --> UseHighScores["useHighScores.ts (Scores)"]
-    GameMap --> Distance["utils/distance.ts (Geo Math)"]
+    GameMap --> UseGameSession["useGameSession.ts (State/Timer/Score)"]
+    GameMap --> UseTargetTracking["useTargetTracking.ts (Target/Collision)"]
+    UseGameSession --> UseAudio["useAudio.ts (Audio)"]
+    UseGameSession --> UseHighScores["useHighScores.ts (Scores)"]
+    UseTargetTracking --> Distance["utils/distance.ts (Geo Math)"]
+    UseTargetTracking --> TargetSel["utils/targetSelection.ts"]
+    UseHighScores --> HighScoreUtil["utils/highScores.ts"]
 
-    GameMap --> RegionsData["data/cities.ts + data/regions/*.ts"]
+    UseGameSession --> RegionsData["data/cities.ts + lazy regions/*.ts"]
     GameMap --> Unlockables["data/unlockables.ts"]
     LangCtx --> Translations["i18n/translations.ts"]
 
     UseAudio --> SoundFiles["public/sounds/*"]
     UseHighScores --> LocalStorage[("localStorage")]
     LangCtx --> LocalStorage
-    GameMap --> LocalStorage
+    UseGameSession --> LocalStorage
     TileLayer --> ExternalTiles["External Tile CDNs"]
 ```
 
 ## Subsystems
 
-### 1. Game State Machine & Lifecycle (`src/components/Map.tsx`)
+### 1. Game State Machine & Target Tracking (`src/hooks/useGameSession.ts`, `src/hooks/useTargetTracking.ts`, `src/components/Map.tsx`)
 
-`GameMap` owns the top-level round lifecycle with three states:
+`GameMap` is a concise orchestration component combining two focused hooks, with styling via CSS Modules (`*.module.css`) and dynamic tile-provider attribution/error handling:
 
-- **`MENU`:** Renders `StartScreen` over the live map centered on `activeRegion`. Allows selecting region, unlocked aircraft, language, target categories, and hardcore mode.
-- **`PLAYING`:** Starts a single 120-second countdown interval (`MAX_GAME_TIME_SECONDS = 120`), mounts `HUD` and `Helicopter`, plays `'start'` SFX plus the active aircraft's looping sound, and handles collision detection in the event-driven `handleHelicopterMove` callback while deriving `bearing`, `showTarget`, and `signalStrength` during render.
-  - Scoring: `+100` points per target in Normal mode, `+200` in Hardcore mode.
-  - Target selection: Filters `activeRegion.cities` by active `categories` (sanitized on load, falling back to all region entries if empty) and retries up to 10 times to avoid repeating the previous target (`lastTargetKeyRef`, keyed by `${name}|${country}|${type}`).
-  - Antimeridian display: Normalizes Marker, Polygon, and Polyline longitudes relative to the helicopter via `normalizeLngToReference` so Pacific and dateline targets render on the active map copy.
-- **`GAME_OVER`:** Stops aircraft audio, plays `'finish'`, calls `saveScore(activeRegion.id, hardcoreMode, scoreRef.current)`, and displays `GameOverScreen`.
-
-Thresholds scale per region via `activeRegion.proximityScale`:
-- `BASE_COLLISION_THRESHOLD_KM = 50`
-- `BASE_VISIBILITY_THRESHOLD_KM = 300`
-- `BASE_MEDIUM_SIGNAL_THRESHOLD_KM = 800`
+- **`useGameSession`:** Manages `MENU` / `PLAYING` / `GAME_OVER`, persisted `hardcoreMode` and sanitized `categories`, async region loading (`isLoadingRegion`), lazy audio preloading, a single stable 120-second countdown interval, score tracking, high score saving, and feedback banner timeouts.
+- **`useTargetTracking`:** Manages `helicopterPos`, `currentTarget`, `lastTargetKeyRef`, event-driven collision detection via `evaluateTargetHit`, and render-time derivation of `bearing`, `showTarget`, `signalStrength`, and antimeridian-normalized display overlays (`displayTargetPos`, `displayTargetArea`, `displayTargetLine`).
+- **Tile layers (`Map.tsx`):** Switches dynamically between OpenStreetMap (Normal) and Esri ArcGIS World Imagery (Hardcore) with accurate per-provider attribution and a `tileerror` status banner.
 
 ### 2. Flight & Control Loop (`src/components/Helicopter.tsx`, `src/hooks/useControls.ts`)
 
@@ -105,7 +101,7 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 
 - **Progression (`src/data/unlockables.ts`):** Defines 6 aircraft unlocked by cumulative career score (sum of best scores across all `region_mode` keys):
   - Classic Copter (`0`), Light Aircraft (`1,000`), Commercial Jet (`3,000`), UFO (`5,000`), Rocket Ship (`10,000`), Majestic Eagle (`20,000`).
-- **Localization (`src/contexts/LanguageContext.tsx`, `src/i18n/translations.ts`):** Supports 10 locales (`en`, `nl`, `es`, `zh`, `hi`, `ar`, `fr`, `de`, `pt`, `it`). Language is lazily initialized from `localStorage` or `navigator.language`, falling back to `en`. Supports `{param}` token replacement.
+- **Localization (`src/contexts/LanguageContext.tsx`, `src/i18n/translations.ts`):** All 10 locales (`en`, `nl`, `es`, `zh`, `hi`, `ar`, `fr`, `de`, `pt`, `it`) are fully localized including regions, aircraft, difficulty, tile errors, and footer strings. Syncs `document.documentElement.lang` and `dir` (`rtl` for Arabic `ar`), and uses `replaceAll` for `{param}` interpolation.
 - **`localStorage` keys:**
   - `geocopter_highscores_v1` — JSON map of `${regionId}_${'hardcore' | 'normal'}` -> best integer score.
   - `geocopter_hardcore` — `'true' | 'false'`.
@@ -117,10 +113,9 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 - **Build (`vite.config.ts`):** Standard Vite + `@vitejs/plugin-react` build producing static assets in `dist/`, copying `public/` verbatim (including `public/CNAME` and `public/sounds/`).
 - **CI & Publish (`.github/workflows/ci-deploy.yml`):**
   - Triggers on pushes and pull requests to `main`, plus manual `workflow_dispatch`.
-  - `checks` job runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm run build`, verifies `dist/CNAME` exists, and uploads `dist/` as an artifact.
+  - `checks` job runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:data`, `npm test` (Vitest), `npm run build`, verifies `dist/CNAME` exists, and uploads `dist/` as an artifact.
   - `deploy` job runs only on `main` (non-PR) after `checks` succeeds, downloads `dist/`, and publishes to the `gh-pages` branch via `peaceiris/actions-gh-pages@v4`.
 
-## Known Architectural Constraints
+## Next Steps
 
-Several optimization and polish items remain tracked with concrete locations and acceptance criteria in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), notably:
-- Missing automated unit tests (Vitest) and partial non-English translations.
+**P0, P1, and P2 items are complete.** Remaining accessibility, gameplay polish, mobile/PWA, and CI/ops ideas are tracked under **P3** in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md).

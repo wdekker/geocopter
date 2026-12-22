@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const outDir = path.join(__dirname, 'public', 'sounds');
+const outDir = path.join(__dirname, '..', 'public', 'sounds');
 
 // Ensure directory exists
 if (!fs.existsSync(outDir)) {

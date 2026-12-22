@@ -1,0 +1,18 @@
+.wrapper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.hover {
+  animation: hoverAnim 2s infinite ease-in-out;
+}
+
+.sprite {
+  font-size: 48px;
+  transition: transform 0.1s ease-out;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}

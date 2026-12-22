@@ -1,8 +1,9 @@
 import React from 'react';
-import { REGIONS, type RegionMeta } from '../data/cities';
+import { REGIONS, type RegionMeta, type RegionId } from '../data/cities';
 import { UNLOCKABLE_AIRCRAFT, type Aircraft } from '../data/unlockables';
 import { useTranslation } from '../contexts/LanguageContext';
 import type { Language, TranslationKey } from '../i18n/translations';
+import styles from './StartScreen.module.css';
 
 interface FullscreenDocumentElement extends HTMLElement {
     webkitRequestFullscreen?: () => Promise<void> | void;
@@ -26,6 +27,25 @@ const CATEGORY_GROUPS: CategoryGroup[] = [
     { id: 'desert', icon: '🐪', labelKey: 'deserts', types: ['desert'] },
 ];
 
+const REGION_LABEL_KEYS: Record<RegionId, TranslationKey> = {
+    world: 'region_world',
+    europe: 'region_europe',
+    asia: 'region_asia',
+    africa: 'region_africa',
+    americas: 'region_americas',
+    oceania: 'region_oceania',
+    netherlands: 'region_netherlands',
+};
+
+const AIRCRAFT_LABEL_KEYS: Record<string, TranslationKey> = {
+    classic_heli: 'aircraft_classic_heli',
+    light_aircraft: 'aircraft_light_aircraft',
+    commercial_jet: 'aircraft_commercial_jet',
+    ufo: 'aircraft_ufo',
+    rocket: 'aircraft_rocket',
+    eagle: 'aircraft_eagle',
+};
+
 interface StartScreenProps {
     onStart: (region: RegionMeta, hardcore: boolean, categories: string[]) => void;
     activeRegion: RegionMeta;
@@ -40,7 +60,6 @@ interface StartScreenProps {
     setActiveAircraft: (aircraft: Aircraft) => void;
     isLoadingRegion?: boolean;
 }
-
 
 export const StartScreen: React.FC<StartScreenProps> = ({
     onStart,
@@ -71,72 +90,41 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         }
     };
 
-
     const handleStart = () => {
         try {
             const docEl = document.documentElement as FullscreenDocumentElement;
             if (docEl.requestFullscreen) {
                 docEl.requestFullscreen().catch((err: unknown) => console.log(err));
-            } else if (docEl.webkitRequestFullscreen) { // Safari
+            } else if (docEl.webkitRequestFullscreen) {
                 docEl.webkitRequestFullscreen();
             }
         } catch (e) {
-            console.log("Fullscreen API error", e);
+            console.log('Fullscreen API error', e);
         }
         onStart(activeRegion, hardcoreMode, categories);
     };
 
     return (
-        <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 9999,
-            color: 'white',
-            fontFamily: 'monospace'
-        }}>
-            <h1 className="responsive-title" style={{ fontSize: '4rem', marginBottom: '20px', textShadow: '2px 2px 4px #000' }}>
-                🚁 GeoCopter
-            </h1>
+        <div className={styles.overlay}>
+            <h1 className={styles.title}>🚁 GeoCopter</h1>
 
-            <div className="responsive-modal" style={{
-                backgroundColor: '#333',
-                padding: '30px',
-                borderRadius: '10px',
-                textAlign: 'center',
-                boxShadow: '0 0 20px rgba(0,0,0,0.5)',
-                minWidth: '400px',
-                maxWidth: '500px'
-            }}>
+            <div className={styles.modal}>
                 {view === 'settings' && (
-                    <div style={{ marginBottom: '20px' }}>
-                        <h2 style={{ marginBottom: '5px', color: '#aaa', margin: 0 }}>{t('gameSettings')}</h2>
+                    <div className={styles.settingsHeader}>
+                        <h2 className={styles.settingsTitle}>{t('gameSettings')}</h2>
                     </div>
                 )}
 
                 {view === 'main' ? (
                     <>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
-                            <div style={{ fontSize: '0.9rem', color: '#ffd700' }}>
+                        <div className={styles.topBar}>
+                            <div className={styles.careerScore}>
                                 {t('totalCareerScore')}: {totalCareerScore.toLocaleString()}
                             </div>
                             <select
                                 value={language}
                                 onChange={(e) => setLanguage(e.target.value as Language)}
-                                style={{
-                                    padding: '5px',
-                                    backgroundColor: '#222',
-                                    color: 'white',
-                                    border: '1px solid #555',
-                                    borderRadius: '5px'
-                                }}
+                                className={styles.languageSelect}
                             >
                                 <option value="en">🇬🇧 EN</option>
                                 <option value="nl">🇳🇱 NL</option>
@@ -152,8 +140,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         </div>
 
                         {/* Region Selection */}
-                        <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-                            <label style={{ display: 'block', marginBottom: '10px', fontSize: '1.2rem' }}>
+                        <div className={styles.fieldGroup}>
+                            <label className={styles.fieldLabel}>
                                 {t('selectRegion')}:
                             </label>
                             <select
@@ -162,70 +150,37 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                                     const selected = REGIONS.find(r => r.id === e.target.value);
                                     if (selected) setActiveRegion(selected);
                                 }}
-                                style={{
-                                    width: '100%',
-                                    padding: '10px',
-                                    fontSize: '1.1rem',
-                                    borderRadius: '5px',
-                                    backgroundColor: '#222',
-                                    color: 'white',
-                                    border: '1px solid #555'
-                                }}
+                                className={styles.regionSelect}
                             >
                                 {REGIONS.map(region => (
                                     <option key={region.id} value={region.id}>
-                                        {region.name}
+                                        {t(REGION_LABEL_KEYS[region.id])}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
                         {/* Aircraft Selection */}
-                        <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-                            <label style={{ display: 'block', marginBottom: '10px', fontSize: '1.2rem' }}>
+                        <div className={styles.fieldGroup}>
+                            <label className={styles.fieldLabel}>
                                 {t('selectAircraft')}:
                             </label>
-                            <div style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '10px',
-                                justifyContent: 'center'
-                            }}>
+                            <div className={styles.aircraftGrid}>
                                 {UNLOCKABLE_AIRCRAFT.map(aircraft => {
                                     const isLocked = totalCareerScore < aircraft.requiredScore;
+                                    const aircraftLabelKey = AIRCRAFT_LABEL_KEYS[aircraft.id];
+                                    const aircraftName = aircraftLabelKey ? t(aircraftLabelKey) : aircraft.name;
+                                    const isActive = activeAircraft.id === aircraft.id;
                                     return (
                                         <button
                                             key={aircraft.id}
                                             disabled={isLocked}
                                             onClick={() => setActiveAircraft(aircraft)}
-                                            title={isLocked ? t('unlocksAt', { score: aircraft.requiredScore.toLocaleString() }) : aircraft.name}
-                                            style={{
-                                                fontSize: '2rem',
-                                                padding: '10px',
-                                                backgroundColor: activeAircraft.id === aircraft.id ? '#4CAF50' : '#222',
-                                                border: `2px solid ${activeAircraft.id === aircraft.id ? '#fff' : '#555'}`,
-                                                borderRadius: '8px',
-                                                cursor: isLocked ? 'not-allowed' : 'pointer',
-                                                opacity: isLocked ? 0.5 : 1,
-                                                position: 'relative',
-                                                transition: 'all 0.2s ease'
-                                            }}
+                                            title={isLocked ? t('unlocksAt', { score: aircraft.requiredScore.toLocaleString() }) : aircraftName}
+                                            className={`${styles.aircraftButton} ${isActive ? styles.aircraftButtonActive : ''}`}
                                         >
                                             {aircraft.sprite}
-                                            {isLocked && (
-                                                <div style={{
-                                                    position: 'absolute',
-                                                    bottom: '-5px',
-                                                    right: '-5px',
-                                                    fontSize: '1rem',
-                                                    backgroundColor: '#f44336',
-                                                    borderRadius: '50%',
-                                                    width: '20px', height: '20px',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                                }}>
-                                                    🔒
-                                                </div>
-                                            )}
+                                            {isLocked && <div className={styles.lockBadge}>🔒</div>}
                                         </button>
                                     );
                                 })}
@@ -233,69 +188,35 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         </div>
 
                         {/* High Score Target */}
-                        {
-                            highScore > 0 && (
-                                <div style={{ marginBottom: '15px', textAlign: 'center' }}>
-                                    <div style={{ fontSize: '1.1rem', color: '#888' }}>
-                                        {t('yourBestScore')}: <span style={{ color: '#ffd700', fontWeight: 'bold' }}>{highScore}</span>
-                                    </div>
-                                </div>
-                            )
-                        }
+                        {highScore > 0 && (
+                            <div className={styles.bestScore}>
+                                {t('yourBestScore')}:{' '}
+                                <span className={styles.bestScoreValue}>{highScore}</span>
+                            </div>
+                        )}
 
-                        {/* Settings Button */}
-                        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+                        {/* Actions */}
+                        <div className={styles.actionRow}>
                             <button
                                 onClick={() => setView('settings')}
-                                style={{
-                                    flex: 1,
-                                    padding: '15px 10px',
-                                    fontSize: '1.2rem',
-                                    fontWeight: 'bold',
-                                    backgroundColor: '#555',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '5px',
-                                    cursor: 'pointer',
-                                    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-                                    transition: 'transform 0.1s, background-color 0.2s',
-                                }}
-                                onMouseOver={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#666'}
-                                onMouseOut={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#555'}
+                                className={styles.secondaryButton}
                             >
                                 ⚙️ {t('settings')}
                             </button>
                             <button
-                                className="responsive-start-btn"
+                                className={styles.startButton}
                                 onClick={handleStart}
                                 disabled={categories.length === 0 || isLoadingRegion}
-                                style={{
-                                    flex: 2,
-                                    padding: '15px 40px',
-                                    fontSize: '1.5rem',
-                                    fontWeight: 'bold',
-                                    backgroundColor: categories.length === 0 || isLoadingRegion ? '#444' : '#4CAF50',
-                                    color: categories.length === 0 || isLoadingRegion ? '#888' : 'white',
-                                    border: 'none',
-                                    borderRadius: '5px',
-                                    cursor: categories.length === 0 || isLoadingRegion ? 'not-allowed' : 'pointer',
-                                    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-                                    transition: 'transform 0.1s, background-color 0.2s',
-                                }}
-                                onMouseOver={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.backgroundColor = '#45a049'; }}
-                                onMouseOut={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.backgroundColor = '#4CAF50'; }}
-                                onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.transform = 'scale(0.95)'; }}
-                                onMouseUp={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.transform = 'scale(1)'; }}
                             >
                                 {isLoadingRegion ? '⏳ ...' : `🚁 ${t('startFlight')}`}
                             </button>
                         </div>
                     </>
                 ) : (
-                    <div style={{ textAlign: 'left' }}>
-                        <h3 style={{ marginBottom: '15px', color: '#ccc', fontSize: '1.2rem' }}>{t('targetTypes')}:</h3>
+                    <div className={styles.settingsPanel}>
+                        <h3 className={styles.sectionHeading}>{t('targetTypes')}:</h3>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
+                        <div className={styles.categoryGrid}>
                             {CATEGORY_GROUPS.map(group => {
                                 const isChecked = group.types.some(type => categories.includes(type));
                                 const remainingIfUnchecked = categories.filter(c => !group.types.includes(c));
@@ -303,18 +224,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                                 return (
                                     <label
                                         key={group.id}
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            cursor: isDisabled ? 'not-allowed' : 'pointer',
-                                            color: isDisabled ? '#888' : 'white',
-                                        }}
+                                        className={`${styles.categoryLabel} ${isDisabled ? styles.categoryLabelDisabled : ''}`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={isChecked}
                                             onChange={() => handleGroupToggle(group)}
-                                            style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }}
+                                            className={styles.categoryCheckbox}
                                             disabled={isDisabled}
                                         />{' '}
                                         {group.icon} {t(group.labelKey)}
@@ -323,62 +239,55 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                             })}
                         </div>
 
-                        <div style={{ height: '1px', backgroundColor: '#555', margin: '20px 0' }}></div>
+                        <div className={styles.divider}></div>
 
-                        <h3 style={{ marginBottom: '15px', color: '#ccc', fontSize: '1.2rem' }}>Difficulty:</h3>
-                        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: '1.2rem', marginBottom: '25px' }}>
+                        <h3 className={styles.sectionHeading}>{t('difficulty')}:</h3>
+                        <label className={styles.hardcoreLabel}>
                             <input
                                 type="checkbox"
                                 checked={hardcoreMode}
                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHardcoreMode(e.target.checked)}
-                                style={{ margin: '0 10px 0 0', width: '20px', height: '20px' }}
+                                className={styles.hardcoreCheckbox}
                             />
                             {t('hardcoreMode')}
                         </label>
 
                         <button
                             onClick={() => setView('main')}
-                            style={{
-                                width: '100%',
-                                padding: '15px 10px',
-                                fontSize: '1.2rem',
-                                fontWeight: 'bold',
-                                backgroundColor: '#555',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '5px',
-                                cursor: 'pointer',
-                                boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-                                transition: 'transform 0.1s, background-color 0.2s',
-                            }}
-                            onMouseOver={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#666'}
-                            onMouseOut={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#555'}
+                            className={`${styles.secondaryButton} ${styles.fullWidthButton}`}
                         >
                             ⬅️ {t('backToMenu')}
                         </button>
                     </div>
                 )}
+
                 {/* Footer Attributions */}
-                <div className="responsive-footer" style={{
-                    marginTop: '25px',
-                    textAlign: 'center',
-                    color: '#888',
-                    fontSize: '0.85rem'
-                }}>
+                <div className={styles.footer}>
                     <div>
-                        <a href="https://github.com/wdekker/geocopter" target="_blank" rel="noopener noreferrer" style={{ color: '#4CAF50', textDecoration: 'none', marginLeft: '5px', marginRight: '5px' }}>
-                            Source Code
+                        <a
+                            href="https://github.com/wdekker/geocopter"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.footerLink}
+                        >
+                            {t('sourceCode')}
                         </a>
                         |
-                        <a href="https://www.dekker.dev/contact/" target="_blank" rel="noopener noreferrer" style={{ color: '#4CAF50', textDecoration: 'none', marginLeft: '5px' }}>
-                            Contact Willem Dekker
+                        <a
+                            href="https://www.dekker.dev/contact/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.footerLink}
+                        >
+                            {t('contactAuthor')}
                         </a>
                     </div>
-                    <div style={{ marginTop: '5px' }}>
-                        Inspired by the 1984 classic Commodore 64 game "Topografie Europa" by Cees Kramer (RadarSoft).
-                    </div>
-                    <div style={{ marginTop: '5px', color: '#666' }}>
-                        Play at <a href="https://geocopter.dekker.dev" style={{ color: '#888', textDecoration: 'underline' }}>geocopter.dekker.dev</a>
+                    <div className={styles.footerLine}>{t('inspiredBy')}</div>
+                    <div className={styles.footerDomain}>
+                        {t('playAt')}{' '}
+                        <a href="https://geocopter.dekker.dev" className={styles.footerDomainLink}>
+                            geocopter.dekker.dev
+                        </a>
                     </div>
                 </div>
             </div>

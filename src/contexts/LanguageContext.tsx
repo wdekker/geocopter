@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { translations, type Language, type TranslationKey } from '../i18n/translations';
 
 interface LanguageContextType {
@@ -34,27 +34,31 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return 'en';
     });
 
-    const setLanguage = (lang: Language) => {
+    useEffect(() => {
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    }, [language]);
+
+    const setLanguage = useCallback((lang: Language) => {
         setLanguageState(lang);
         try {
             window.localStorage.setItem('geocopter_language', lang);
         } catch {
             // Ignore quota/private mode errors
         }
-    };
+    }, []);
 
-    const t = (key: TranslationKey, params?: Record<string, string | number>): string => {
-        let text = translations[language][key] || translations['en'][key] || key; // Fallback to EN or raw key
+    const t = useCallback((key: TranslationKey, params?: Record<string, string | number>): string => {
+        let text = translations[language][key] || translations['en'][key] || key;
 
         if (params) {
             Object.entries(params).forEach(([paramKey, paramValue]) => {
-                const searchString = '{' + paramKey + '}';
-                text = text.replace(new RegExp(searchString, 'g'), String(paramValue));
+                text = text.replaceAll('{' + paramKey + '}', String(paramValue));
             });
         }
 
         return text;
-    };
+    }, [language]);
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, t }}>

@@ -18,16 +18,17 @@
 | `npm run lint` | Run ESLint across all `*.ts` / `*.tsx` files |
 | `npm run typecheck` | Run TypeScript project-reference check (`tsc -b`) |
 | `npm run check:data` | Validate regional datasets, bounds, geometries, duplicates, and i18n parity |
+| `npm test` | Run Vitest unit tests (`src/utils/*.test.ts`) |
 | `npm run build` | Typecheck + Vite production build into `dist/` |
-| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `build` |
+| `npm run check` | **Full CI gate**: `lint` + `typecheck` + `check:data` + `test` + `build` |
 | `npm run preview` | Preview production `dist/` bundle locally |
-| `node scripts/fetch_osm.mjs <region.ts>` | Refresh OpenStreetMap boundaries for a region file |
-| `node generate_sounds.js` | Regenerate procedural `.wav` assets in `public/sounds/` |
+| `node scripts/fetch_osm.mjs [--dry-run] <region.ts>` | Refresh OpenStreetMap boundaries for a region file |
+| `npm run generate:sounds` | Regenerate procedural `.wav` assets in `public/sounds/` |
 
 ## Tech Stack & Repository Structure
 
 - **Runtime:** React 19, TypeScript 5.9, Vite 5, Leaflet 1.9 + React-Leaflet 5
-- **Tooling:** ESLint 9 (`typescript-eslint`, `eslint-plugin-react-hooks` v7, `eslint-plugin-react-refresh`), GitHub Actions -> `gh-pages`
+- **Tooling:** ESLint 9 (`typescript-eslint`, `eslint-plugin-react-hooks` v7, `eslint-plugin-react-refresh`), Vitest 2, CSS Modules, GitHub Actions -> `gh-pages`
 - **No backend:** Entirely static SPA using `localStorage` and external tile layers (OpenStreetMap & ArcGIS World Imagery)
 
 ```text
@@ -41,33 +42,37 @@
 │   └── sounds/                       # Pre-built audio loops and SFX
 ├── scripts/
 │   ├── check-data.mjs                # Dataset & translation validation script
-│   └── fetch_osm.mjs                 # Nominatim geometry fetcher & simplifier
+│   ├── fetch_osm.mjs                 # Nominatim geometry fetcher & simplifier (--dry-run, retry)
+│   └── generate-sounds.mjs           # Procedural audio generator (uses wavefile devDep)
 ├── src/
-│   ├── App.tsx                       # Root shell & LanguageProvider
+│   ├── App.tsx / App.module.css      # Root shell & LanguageProvider
 │   ├── main.tsx                      # React mount point
-│   ├── index.css                     # Global styles, keyframes, responsive overrides
+│   ├── index.css                     # Global base styles & shared keyframes
 │   ├── components/
-│   │   ├── Map.tsx                   # Game state machine, timer, collision loop, MapContainer
-│   │   ├── Helicopter.tsx            # rAF flight loop, keyboard/pointer/touch input, sprite
-│   │   ├── HUD.tsx                   # In-game target, signal radar, compass, timer, score
-│   │   ├── StartScreen.tsx           # Menu & settings views (region, aircraft, categories, i18n)
-│   │   └── GameOverScreen.tsx        # End-of-round summary & new high score badge
+│   │   ├── Map.tsx / .module.css     # Thin orchestration shell, MapContainer, tile error banner
+│   │   ├── Helicopter.tsx / .module.css # rAF flight loop, keyboard/pointer/touch input, sprite
+│   │   ├── HUD.tsx / .module.css     # In-game target, signal radar, compass, timer, score
+│   │   ├── StartScreen.tsx / .module.css # Menu & settings views (region, aircraft, categories, i18n)
+│   │   └── GameOverScreen.tsx / .module.css # End-of-round summary & new high score badge
 │   ├── contexts/
-│   │   └── LanguageContext.tsx       # i18n context, lazy localStorage/browser detection
+│   │   └── LanguageContext.tsx       # i18n context, lazy detection, lang/dir (RTL) sync
 │   ├── data/
-│   │   ├── types.ts                  # City & Region interfaces
-│   │   ├── cities.ts                 # Region registry & worldCities aggregation
+│   │   ├── types.ts                  # City, RegionMeta, Region, RegionId interfaces
+│   │   ├── cities.ts                 # Lightweight region metadata & lazy loadRegionCities()
 │   │   ├── unlockables.ts            # Aircraft sprites, score thresholds, sound IDs
-│   │   └── regions/*.ts              # Regional datasets (netherlands, europe, asia, africa, americas, oceania)
+│   │   └── regions/*.ts              # Lazy-loaded regional datasets
 │   ├── hooks/
 │   │   ├── useAudio.ts               # Lazily loads & plays SFX / looping aircraft audio
-│   │   ├── useControls.ts            # WASD / Arrow key state hook
-│   │   └── useHighScores.ts          # Per-(region, mode) localStorage high score persistence
+│   │   ├── useControls.ts            # Ref-based WASD / Arrow key state hook
+│   │   ├── useGameSession.ts         # Game state machine, countdown timer, score, persistence
+│   │   ├── useHighScores.ts          # Per-(region, mode) localStorage high score persistence
+│   │   └── useTargetTracking.ts      # Position, target assignment, collision, proximity derivation
 │   ├── i18n/
-│   │   └── translations.ts           # 10-locale UI string dictionary
+│   │   └── translations.ts           # Complete 10-locale UI string dictionary
 │   └── utils/
-│       └── distance.ts               # Haversine, bearing, ray-casting, segment distance
-├── generate_sounds.js                # Procedural audio generator (uses wavefile devDep)
+│       ├── distance.ts / .test.ts    # Haversine, bearing, antimeridian & nearest-point math
+│       ├── highScores.ts / .test.ts  # Pure high-score parsing, updating & career totals
+│       └── targetSelection.ts / .test.ts # Category sanitization, target picking & hit evaluation
 └── vite.config.ts
 ```
 

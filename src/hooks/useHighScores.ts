@@ -1,77 +1,72 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import {
+    HIGH_SCORES_STORAGE_KEY,
+    calculateTotalHighScore,
+    getContextKey,
+    parseHighScores,
+    recordHighScore,
+    type HighScoreData,
+} from '../utils/highScores';
 
-// Use a distinct key so it doesn't collide with other local projects
-const STORAGE_KEY = 'geocopter_highscores_v1';
-
-// Structure: { "europe_normal": 1500, "world_hardcore": 3200 }
-export type HighScoreData = Record<string, number>;
+export type { HighScoreData };
 
 export function useHighScores() {
     const [highScores, setHighScores] = useState<HighScoreData>(() => {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-                return JSON.parse(raw) as HighScoreData;
-            }
+            return parseHighScores(localStorage.getItem(HIGH_SCORES_STORAGE_KEY));
         } catch (e) {
             console.error("Failed to parse high scores from local storage", e);
+            return {};
         }
-        return {};
     });
 
-    // Helper to generate the composite key
-    const getContextKey = (regionId: string, hardcore: boolean) => {
-        return `${regionId}_${hardcore ? 'hardcore' : 'normal'}`;
-    };
+    const highScoresRef = useRef<HighScoreData>(highScores);
 
     /**
      * Checks if a score is a new high score for the given context,
      * saves it if so, and returns a boolean indicating success.
      */
-    const saveScore = useCallback((regionId: string, hardcore: boolean, score: number) => {
-        const key = getContextKey(regionId, hardcore);
+    const saveScore = useCallback((regionId: string, hardcore: boolean, score: number): boolean => {
+        const { updated, isNewHighScore } = recordHighScore(
+            highScoresRef.current,
+            regionId,
+            hardcore,
+            score,
+        );
 
-        setHighScores(prev => {
-            const currentBest = prev[key] || 0;
-            if (score > currentBest) {
-                const updated = { ...prev, [key]: score };
-                // Also persist to localStorage immediately
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-                } catch (e) {
-                    console.error("Failed to save high scores", e);
-                }
-                return updated;
+        if (isNewHighScore) {
+            highScoresRef.current = updated;
+            setHighScores(updated);
+            try {
+                localStorage.setItem(HIGH_SCORES_STORAGE_KEY, JSON.stringify(updated));
+            } catch (e) {
+                console.error("Failed to save high scores", e);
             }
-            return prev;
-        });
+        }
 
-        // This closure is a bit stale reading `highScores` directly here, 
-        // so we just return the calculation raw for immediate consumer use
-        const currentBest = highScores[key] || 0;
-        return score > currentBest;
-    }, [highScores]);
+        return isNewHighScore;
+    }, []);
 
     /**
-     * Retrieves the current best score for a specific context
+     * Retrieves the current best score for a specific context.
      */
-    const getBestScore = useCallback((regionId: string, hardcore: boolean) => {
+    const getBestScore = useCallback((regionId: string, hardcore: boolean): number => {
         const key = getContextKey(regionId, hardcore);
-        return highScores[key] || 0;
+        return highScores[key] ?? 0;
     }, [highScores]);
 
     /**
      * Calculates the sum of all high scores across all contexts
      * to determine the player's total career score.
      */
-    const getTotalHighScore = useCallback(() => {
-        return Object.values(highScores).reduce((sum, score) => sum + score, 0);
+    const getTotalHighScore = useCallback((): number => {
+        return calculateTotalHighScore(highScores);
     }, [highScores]);
 
     return {
         highScores,
         saveScore,
         getBestScore,
-        getTotalHighScore
+        getTotalHighScore,
     };
 }

@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, Typecheck, Data & Build
+    name: Lint, Typecheck, Data, Tests & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -39,6 +39,9 @@ jobs:
 
       - name: Validate datasets and translations
         run: npm run check:data
+
+      - name: Run unit tests
+        run: npm test
 
       - name: Build production bundle
         run: npm run build

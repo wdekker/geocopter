@@ -1,0 +1,10 @@
+.shell {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #1a1a1a;
+  color: white;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}

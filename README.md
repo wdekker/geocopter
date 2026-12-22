@@ -47,7 +47,7 @@ The original C64 game sparked fierce geographic competitions in school classroom
 3. Generate the procedural audio assets (only required if modifying sounds):
    *(Note: Pre-compiled `.wav` and `.mp3` files are already located in `public/sounds/`)*
    ```bash
-   node generate_sounds.js
+   npm run generate:sounds
    ```
 4. Start the Vite development server:
    ```bash
@@ -63,7 +63,7 @@ The original C64 game sparked fierce geographic competitions in school classroom
 
 ## Quality Checks & Deployment
 
-Run the full local verification suite (lint, typecheck, dataset/i18n validation, and production build):
+Run the full local verification suite (lint, typecheck, dataset/i18n validation, unit tests, and production build):
 
 ```bash
 npm run check

@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-const fileArg = process.argv[2];
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const fileArg = args.find(arg => !arg.startsWith('--'));
 if (!fileArg) {
-    console.error('Usage: node scripts/fetch_osm.mjs <path/to/region.ts>');
+    console.error('Usage: node scripts/fetch_osm.mjs [--dry-run] <path/to/region.ts>');
     process.exit(1);
 }
 
@@ -16,6 +18,28 @@ if (!fs.existsSync(filePath)) {
 let content = fs.readFileSync(filePath, 'utf-8');
 
 const delay = ms => new Promise(res => setTimeout(res, ms));
+const USER_AGENT = 'GeoCopter-DataPipeline/1.0 (https://github.com/wdekker/geocopter)';
+
+async function fetchWithRetry(url, options, maxRetries = 3) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+
+        const retryable = res.status === 429 || (res.status >= 500 && res.status < 600);
+        if (!retryable || attempt === maxRetries) {
+            throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        }
+
+        const retryAfterHeader = res.headers.get('retry-after');
+        const retryAfterSec = retryAfterHeader ? Number(retryAfterHeader) : NaN;
+        const waitMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? retryAfterSec * 1000
+            : 1500 * Math.pow(2, attempt);
+        console.warn(`  -> HTTP ${res.status}, retrying in ${Math.round(waitMs)}ms (${attempt + 1}/${maxRetries})...`);
+        await delay(waitMs);
+    }
+    throw new Error('Exhausted retries');
+}
 
 // Haversine distance in kilometers
 function getDistanceKm(lat1, lon1, lat2, lon2) {
@@ -151,7 +175,7 @@ async function run() {
         const url = `https://nominatim.openstreetmap.org/search.php?${queryParams}&format=jsonv2&polygon_geojson=1&limit=50`;
         
         try {
-            const res = await fetch(url, { headers: { 'User-Agent': 'Geogame-App-Dev-Test/1.0' } });
+            const res = await fetchWithRetry(url, { headers: { 'User-Agent': USER_AGENT } });
             const data = await res.json();
             
             let bestMatch = null;
@@ -257,8 +281,12 @@ async function run() {
         await delay(1200); 
     }
     
-    fs.writeFileSync(filePath, newContent);
-    console.log('Done!');
+    if (dryRun) {
+        console.log(`[dry-run] Would write updated geometry to ${filePath} (no changes written).`);
+    } else {
+        fs.writeFileSync(filePath, newContent);
+        console.log('Done!');
+    }
 }
 
 run();

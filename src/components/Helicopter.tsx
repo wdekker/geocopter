@@ -3,6 +3,7 @@ import { useMap, useMapEvents } from 'react-leaflet';
 import type { LeafletMouseEvent } from 'leaflet';
 import { useControls } from '../hooks/useControls';
 import type { Aircraft } from '../data/unlockables';
+import styles from './Helicopter.module.css';
 
 // Equivalent to 0.05 deg/frame at 60 Hz, now frame-rate independent (degrees per second)
 const BASE_SPEED_DEG_PER_SEC = 3.0;
@@ -219,33 +220,17 @@ export const Helicopter: React.FC<HelicopterProps> = ({
     }, [map, keysRef, bounds, speedScale, wrapLongitude]);
 
     return (
-        <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: `translate(-50%, -50%)`,
-            zIndex: 1000,
-            pointerEvents: 'none',
-        }}>
-            <div style={{ animation: 'hoverAnim 2s infinite ease-in-out' }}>
-                <div style={{
-                    fontSize: '48px',
-                    transform: `scaleX(${scaleX * aircraft.baseScale}) rotate(${aircraft.baseRotation + (rotation * aircraft.baseScale)}deg)`,
-                    transition: 'transform 0.1s ease-out',
-                    textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
-                }}>
+        <div className={styles.wrapper}>
+            <div className={styles.hover}>
+                <div
+                    className={styles.sprite}
+                    style={{
+                        transform: `scaleX(${scaleX * aircraft.baseScale}) rotate(${aircraft.baseRotation + (rotation * aircraft.baseScale)}deg)`,
+                    }}
+                >
                     {aircraft.sprite}
                 </div>
             </div>
-            <style>
-                {`
-                @keyframes hoverAnim {
-                    0% { transform: translateY(0px); }
-                    50% { transform: translateY(-8px); }
-                    100% { transform: translateY(0px); }
-                }
-                `}
-            </style>
         </div>
     );
 };

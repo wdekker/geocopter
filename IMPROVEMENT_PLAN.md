@@ -40,37 +40,23 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
 
 ## P2 — Code Quality, Testing, i18n & Maintainability
 
-- [ ] **1. Add unit tests with Vitest** (`package.json`, `src/utils/distance.test.ts`, `.github/workflows/ci-deploy.yml`)
-  - **Scope:** Test `getDistanceInKm`, `getBearing`, `isPointInPolygon`, `isPointNearLineSegments` (flat and multi-line), `useHighScores` persistence/career score math, and target selection/filtering logic.
-  - **Acceptance:** `npm test` runs in CI before deploy and verifies all core geospatial and scoring invariants.
+- [x] **1. Add unit tests with Vitest** (`package.json`, `src/utils/*.test.ts`, `.github/workflows/ci-deploy.yml`)
+  - **Resolution:** Added Vitest (`vitest@^2.1.9`), extracted pure helpers (`src/utils/highScores.ts`, `src/utils/targetSelection.ts`), and added unit tests for `distance.ts`, `highScores.ts`, and `targetSelection.ts`. Wired `npm test` into `npm run check` and GitHub Actions CI before deploy.
 
-- [ ] **2. Align `@types/react` and `@types/react-dom` with React 19** (`package.json`)
-  - **Problem:** Runtime dependencies use `react@^19.2.0` and `react-dom@^19.2.0`, while devDependencies still pin `@types/react@^18.3.28` and `@types/react-dom@^18.3.7`.
-  - **Fix:** Upgrade both type packages to `^19` and fix any surfaced type incompatibilities.
-  - **Acceptance:** Major versions of React runtime and type definitions match; `npm run check` passes.
+- [x] **2. Align `@types/react` and `@types/react-dom` with React 19** (`package.json`)
+  - **Resolution:** Upgraded `@types/react` and `@types/react-dom` to `^19.2.0` to match `react@^19.2.0` and `react-dom@^19.2.0`.
 
-- [ ] **3. Complete localization & RTL support** (`src/i18n/translations.ts`, `src/components/StartScreen.tsx`, `src/contexts/LanguageContext.tsx`)
-  - **Problems:**
-    - 11 keys (`settings`, `backToMenu`, `targetTypes`, `cities`, `rivers`, `lakesAndSeas`, `mountains`, `islands`, `national_parks`, `canals`, `deserts`) remain in English across all 9 non-English locales.
-    - `"Difficulty:"` in `StartScreen.tsx:308`, footer labels, region names (`cities.ts`), and aircraft names (`unlockables.ts`) are hardcoded in English.
-    - Arabic (`ar`) does not set `document.documentElement.dir = 'rtl'` or `lang`.
-    - `LanguageContext.tsx:58` uses `new RegExp('{' + paramKey + '}', 'g')`; prefer `String.prototype.replaceAll`.
-  - **Fix:** Translate missing keys, add keys for difficulty/regions/aircraft, sync `document.documentElement.lang` and `dir` on language change.
-  - **Acceptance:** All 10 locales are 100% localized and Arabic renders right-to-left cleanly.
+- [x] **3. Complete localization & RTL support** (`src/i18n/translations.ts`, `src/components/StartScreen.tsx`, `src/contexts/LanguageContext.tsx`)
+  - **Resolution:** Translated all 11 previously English-fallback keys across all 9 non-English locales, added localized keys for `difficulty`, `tileLoadError`, all 7 regions, all 6 aircraft, and footer strings, replaced `new RegExp` with `replaceAll`, and synced `document.documentElement.lang` and `dir` (`rtl` for Arabic `ar`).
 
-- [ ] **4. Replace inline styles & DOM hover mutations with CSS Modules** (`src/components/*.tsx`, `src/index.css`)
-  - **Problem:** Components use extensive inline `style={{ ... }}` objects, mutate `e.currentTarget.style` in `onMouseOver`/`onMouseOut`/`onMouseDown`/`onMouseUp`, embed `<style>` tags in `HUD.tsx` and `Helicopter.tsx`, and rely on `!important` overrides in `src/index.css`.
-  - **Fix:** Move keyframes (`fadeInOut`, `hoverAnim`) into `src/index.css`, extract component styles into `*.module.css` files with real `:hover`, `:active`, and `:focus-visible` pseudo-classes, and remove `!important` hacks.
-  - **Acceptance:** No inline `<style>` tags in TSX; hover/active states work via CSS and keyboard focus styles are preserved.
+- [x] **4. Replace inline styles & DOM hover mutations with CSS Modules** (`src/App.module.css`, `src/components/*.module.css`, `src/index.css`)
+  - **Resolution:** Moved `@keyframes fadeInOut` and `@keyframes hoverAnim` into `src/index.css`, removed all `.responsive-*` `!important` overrides, extracted CSS Modules for `App`, `Map`, `Helicopter`, `HUD`, `StartScreen`, and `GameOverScreen` with RTL-friendly logical properties, and eliminated all inline `<style>` tags and `onMouseOver`/`onMouseOut`/`onMouseDown`/`onMouseUp` style mutations.
 
-- [ ] **5. Dynamic map tile attribution & error fallback** (`src/components/Map.tsx`)
-  - **Problem:** `TileLayer` always renders `&copy; OpenStreetMap contributors & CartoDB` even when Hardcore mode loads Esri ArcGIS World Imagery (`MAP_URL_HARDCORE`), and has no error handling if a tile server is unreachable.
-  - **Fix:** Switch attribution dynamically based on `hardcoreMode` (Esri attribution for World Imagery, OSM attribution for standard tiles) and add an optional fallback/error notice on tile load failure.
-  - **Acceptance:** Attribution accurately credits the active tile provider in both modes.
+- [x] **5. Dynamic map tile attribution & error fallback** (`src/components/Map.tsx`, `src/components/Map.module.css`)
+  - **Resolution:** Switched `TileLayer` attribution dynamically between OpenStreetMap (Normal) and Esri ArcGIS World Imagery (Hardcore), keyed the layer by tile mode, and added `tileerror`/`tileload` handlers rendering a localized error banner (`tileLoadError`).
 
-- [ ] **6. Decompose `Map.tsx` & modernize scripts** (`src/components/Map.tsx`, `generate_sounds.js`, `scripts/fetch_osm.mjs`)
-  - **Fix:** Extract `useGameSession` (state machine, timer, score) and `useTargetTracking` (target assignment, distance/bearing/collision) out of `Map.tsx`. Move `generate_sounds.js` into `scripts/generate-sounds.mjs`. Improve `scripts/fetch_osm.mjs` with a proper repo `User-Agent`, retry/backoff on HTTP 429/5xx, and a `--dry-run` flag.
-  - **Acceptance:** `Map.tsx` becomes a concise orchestration component; scripts live consistently under `scripts/`.
+- [x] **6. Decompose `Map.tsx` & modernize scripts** (`src/hooks/useGameSession.ts`, `src/hooks/useTargetTracking.ts`, `scripts/generate-sounds.mjs`, `scripts/fetch_osm.mjs`)
+  - **Resolution:** Extracted `useGameSession` and `useTargetTracking` from `Map.tsx`, moved `generate_sounds.js` to `scripts/generate-sounds.mjs` (with `npm run generate:sounds`), and enhanced `scripts/fetch_osm.mjs` with `--dry-run`, a repo `User-Agent`, and exponential-backoff retries on HTTP 429/5xx.
 
 ## P3 — Proactive UX, Gameplay & CI/Ops Suggestions
 

@@ -40,100 +40,20 @@ body {
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
 }
 
+@keyframes fadeInOut {
+  0% { opacity: 0; transform: translateY(-10px); }
+  10% { opacity: 1; transform: translateY(0); }
+  90% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes hoverAnim {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+  100% { transform: translateY(0px); }
+}
+
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
-}
-
-/* Mobile Responsive Overrides */
-@media (max-width: 600px) {
-  .responsive-modal {
-    width: 95% !important;
-    min-width: 0 !important;
-    padding: 15px 10px !important;
-    max-height: 90vh !important;
-    overflow-y: auto !important;
-  }
-
-  .responsive-modal>div {
-    margin-bottom: 15px !important;
-    /* squash vertical padding on narrow phones */
-  }
-
-  .responsive-title {
-    font-size: 2.2rem !important;
-    margin-bottom: 10px !important;
-  }
-
-  .responsive-subtitle {
-    font-size: 1.5rem !important;
-  }
-
-  .responsive-hud-container {
-    flex-direction: column !important;
-    padding: 10px !important;
-  }
-
-  .responsive-hud-stats {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 5px !important;
-    width: 100% !important;
-    margin-top: 10px !important;
-  }
-
-  .responsive-hud-box {
-    padding: 5px 10px !important;
-    min-width: 0 !important;
-    flex: 1 !important;
-  }
-
-  .responsive-hud-box div:first-child {
-    font-size: 0.8rem !important;
-  }
-
-  .responsive-hud-box div:last-child {
-    font-size: 1.5rem !important;
-  }
-
-  .responsive-hud-title {
-    font-size: 1.2rem !important;
-    margin: 0 !important;
-  }
-
-  .responsive-hud-subtitle {
-    font-size: 1rem !important;
-    margin: 2px 0 !important;
-    line-height: 1.2 !important;
-  }
-}
-
-@media (max-width: 600px),
-(max-height: 700px) {
-  .responsive-footer {
-    display: none !important;
-  }
-}
-
-/* Landscape Mobile Overrides */
-@media (max-height: 500px) {
-  .responsive-title {
-    font-size: 1.8rem !important;
-    margin-bottom: 5px !important;
-  }
-
-  .responsive-modal {
-    padding: 10px 20px !important;
-    max-height: 95vh !important;
-  }
-
-  .responsive-modal>div {
-    margin-bottom: 10px !important;
-  }
-
-  .responsive-start-btn {
-    padding: 10px 20px !important;
-    font-size: 1.2rem !important;
-  }
 }
