@@ -1,0 +1,17 @@
+{
+  "name": "GeoCopter",
+  "short_name": "GeoCopter",
+  "description": "Top-down geography flight game inspired by the 1984 C64 classic Topografie Europa.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#1a1a1a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
