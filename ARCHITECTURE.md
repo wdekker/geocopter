@@ -78,12 +78,12 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 - `getDistanceInKm(lat1, lon1, lat2, lon2)`: Great-circle Haversine distance (`R = 6371 km`). Used for signal strength, visibility checks, and point target collision.
 - `getBearing(lat1, lon1, lat2, lon2)`: Initial forward azimuth (`0–360°`) used to rotate the compass hint arrow when signal is `Weak`.
 - `isPointInPolygon(lat, lng, polygon)`: Antimeridian-safe ray-casting test used for `area` targets (lakes, seas, mountains, islands, national parks, deserts).
-- `isPointNearLineSegments(lat, lng, lineInput, thresholdKm)`: Antimeridian-safe planar projection onto each segment followed by Haversine distance to the projected point; supports both `LineString` (`[number, number][]`) and `MultiLineString` (`[number, number][][]`).
+- `getNearestPointOnCity(lat, lng, target)`: Computes the closest point on a point, polygon (`area`), or polyline/multiline (`line`) target (returning `{ distanceKm, nearestLat, nearestLng, inside }`) with antimeridian normalization. Drives signal strength, visibility, bearing, and collision detection for all target shapes.
 
 ### 4. Geographic Dataset & OSM Pipeline
 
 - **Schema (`src/data/types.ts`):** `City` (name, optional `state`, `country`, `lat`, `lng`, optional `type`, optional `area`, optional `line`) and `Region` (`id`, `name`, `center`, `zoom`, `bounds: [north, south, east, west]`, `proximityScale`, `cities`).
-- **Registry (`src/data/cities.ts`):** Exports `REGIONS` with 7 entries: `world`, `europe`, `asia`, `africa`, `americas`, `oceania`, `netherlands`. `worldCities` aggregates all global regions except `netherlands`.
+- **Registry (`src/data/cities.ts`):** Exports lightweight `REGIONS: RegionMeta[]` (7 entries: `world`, `europe`, `asia`, `africa`, `americas`, `oceania`, `netherlands`) and a cached `loadRegionCities(regionId)` loader that dynamically `import()`s each regional file as its own Vite chunk. `world` aggregates all global regions except `netherlands`.
 - **Dataset counts (current):**
   - `netherlands`: 181 entries (25 areas, 19 lines)
   - `europe`: 153 entries (12 areas, 5 lines)
@@ -96,10 +96,10 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 
 ### 5. Audio System (`src/hooks/useAudio.ts`, `generate_sounds.js`)
 
-- `useAudio` preloads all 9 files from `public/sounds/` into `HTMLAudioElement` refs on mount:
+- `useAudio` lazily creates and caches `HTMLAudioElement` instances on first use (via `preloadSound` / `playSound` on flight start) instead of preloading all 9 files on mount:
   - One-shot SFX (`volume: 0.6`): `start.wav`, `success.wav`, `finish.wav`.
-  - Looping aircraft audio (`volume: 0.3`): `chopper.wav`, `propeller.wav`, `jet.wav`, `ufo.wav`, `rocket.wav`, `eagle.mp3`.
-- `.wav` assets are procedurally synthesized offline by `generate_sounds.js` using the `wavefile` package (devDependency).
+  - Looping aircraft audio (`volume: 0.3`): `chopper.wav`, `propeller.wav`, `jet.wav`, `ufo.wav`, `rocket.wav`, `eagle.m4a` (10s mono 64 kbps AAC loop, 83 KB).
+- `.wav` assets are procedurally synthesized offline by `generate_sounds.js` using the `wavefile` package (devDependency). Total `public/sounds/` size is ~992 KB.
 
 ### 6. Persistence, Progression & Localization
 
@@ -123,6 +123,5 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 ## Known Architectural Constraints
 
 Several optimization and polish items remain tracked with concrete locations and acceptance criteria in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), notably:
-- Large static bundle assets (`public/sounds/eagle.mp3` at ~26.3 MB and eagerly bundled regional datasets at ~2 MB).
-- Nearest-edge distance calculations for very large polygon/river features.
-- Missing automated unit tests and partial non-English translations.
+- Auditing whether `public/screenshot.png` (1.2 MB) needs to be deployed in `dist/`.
+- Missing automated unit tests (Vitest) and partial non-English translations.

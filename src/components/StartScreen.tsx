@@ -1,5 +1,5 @@
 import React from 'react';
-import { REGIONS, type Region } from '../data/cities';
+import { REGIONS, type RegionMeta } from '../data/cities';
 import { UNLOCKABLE_AIRCRAFT, type Aircraft } from '../data/unlockables';
 import { useTranslation } from '../contexts/LanguageContext';
 import type { Language, TranslationKey } from '../i18n/translations';
@@ -27,9 +27,9 @@ const CATEGORY_GROUPS: CategoryGroup[] = [
 ];
 
 interface StartScreenProps {
-    onStart: (region: Region, hardcore: boolean, categories: string[]) => void;
-    activeRegion: Region;
-    setActiveRegion: (region: Region) => void;
+    onStart: (region: RegionMeta, hardcore: boolean, categories: string[]) => void;
+    activeRegion: RegionMeta;
+    setActiveRegion: (region: RegionMeta) => void;
     hardcoreMode: boolean;
     setHardcoreMode: (hardcore: boolean) => void;
     categories: string[];
@@ -38,6 +38,7 @@ interface StartScreenProps {
     totalCareerScore: number;
     activeAircraft: Aircraft;
     setActiveAircraft: (aircraft: Aircraft) => void;
+    isLoadingRegion?: boolean;
 }
 
 
@@ -52,7 +53,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     highScore,
     totalCareerScore,
     activeAircraft,
-    setActiveAircraft
+    setActiveAircraft,
+    isLoadingRegion = false,
 }) => {
     const [view, setView] = React.useState<'main' | 'settings'>('main');
     const { t, language, setLanguage } = useTranslation();
@@ -266,26 +268,26 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                             <button
                                 className="responsive-start-btn"
                                 onClick={handleStart}
-                                disabled={categories.length === 0}
+                                disabled={categories.length === 0 || isLoadingRegion}
                                 style={{
                                     flex: 2,
                                     padding: '15px 40px',
                                     fontSize: '1.5rem',
                                     fontWeight: 'bold',
-                                    backgroundColor: categories.length === 0 ? '#444' : '#4CAF50',
-                                    color: categories.length === 0 ? '#888' : 'white',
+                                    backgroundColor: categories.length === 0 || isLoadingRegion ? '#444' : '#4CAF50',
+                                    color: categories.length === 0 || isLoadingRegion ? '#888' : 'white',
                                     border: 'none',
                                     borderRadius: '5px',
-                                    cursor: categories.length === 0 ? 'not-allowed' : 'pointer',
+                                    cursor: categories.length === 0 || isLoadingRegion ? 'not-allowed' : 'pointer',
                                     boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
                                     transition: 'transform 0.1s, background-color 0.2s',
                                 }}
-                                onMouseOver={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0) e.currentTarget.style.backgroundColor = '#45a049'; }}
-                                onMouseOut={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0) e.currentTarget.style.backgroundColor = '#4CAF50'; }}
-                                onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0) e.currentTarget.style.transform = 'scale(0.95)'; }}
-                                onMouseUp={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0) e.currentTarget.style.transform = 'scale(1)'; }}
+                                onMouseOver={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.backgroundColor = '#45a049'; }}
+                                onMouseOut={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.backgroundColor = '#4CAF50'; }}
+                                onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.transform = 'scale(0.95)'; }}
+                                onMouseUp={(e: React.MouseEvent<HTMLButtonElement>) => { if (categories.length > 0 && !isLoadingRegion) e.currentTarget.style.transform = 'scale(1)'; }}
                             >
-                                🚁 {t('startFlight')}
+                                {isLoadingRegion ? '⏳ ...' : `🚁 ${t('startFlight')}`}
                             </button>
                         </div>
                     </>

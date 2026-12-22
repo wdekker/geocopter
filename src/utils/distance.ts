@@ -1,32 +1,28 @@
-// Calculates the distance between two coordinates in degrees.
-// For a true geographic game over large distances we'd use the Haversine formula, 
-// but for simple 2D collision in degrees, Euclidean distance is often "good enough" for a small threshold.
-// However, Haversine is safer to avoid longitude scaling issues near the poles.
+import type { City } from '../data/types';
 
-export function getDistanceInKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+// Calculates the great-circle distance between two coordinates in kilometers (Haversine formula).
+export function getDistanceInKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const R = 6371; // Radius of the earth in km
-    const dLat = deg2rad(lat2 - lat1);  // deg2rad below
+    const dLat = deg2rad(lat2 - lat1);
     const dLon = deg2rad(lon2 - lon1);
     const a =
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2)
-        ;
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const d = R * c; // Distance in km
-    return d;
+    return R * c;
 }
 
-function deg2rad(deg: number) {
+function deg2rad(deg: number): number {
     return deg * (Math.PI / 180);
 }
 
-function rad2deg(rad: number) {
+function rad2deg(rad: number): number {
     return rad * (180 / Math.PI);
 }
 
-// Calculates the initial bearing (forward azimuth) between two points
-export function getBearing(lat1: number, lon1: number, lat2: number, lon2: number) {
+// Calculates the initial bearing (forward azimuth) between two points in degrees [0, 360)
+export function getBearing(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const phi1 = deg2rad(lat1);
     const phi2 = deg2rad(lat2);
     const lam1 = deg2rad(lon1);
@@ -36,8 +32,7 @@ export function getBearing(lat1: number, lon1: number, lat2: number, lon2: numbe
     const x = Math.cos(phi1) * Math.sin(phi2) -
         Math.sin(phi1) * Math.cos(phi2) * Math.cos(lam2 - lam1);
     const theta = Math.atan2(y, x);
-    const bearing = (rad2deg(theta) + 360) % 360; // in degrees
-    return bearing;
+    return (rad2deg(theta) + 360) % 360;
 }
 
 // Normalizes a longitude so it lies within [-180, +180] of refLng (antimeridian-safe)
@@ -65,6 +60,52 @@ export function isPointInPolygon(lat: number, lng: number, polygon: [number, num
     return isInside;
 }
 
+interface ClosestSegmentPoint {
+    distanceKm: number;
+    projLat: number;
+    projLng: number;
+}
+
+// Shortest distance from point p to segment v-w (planar projection + Haversine distance)
+function closestPointOnSegment(
+    px: number,
+    py: number,
+    vx: number,
+    vyRaw: number,
+    wx: number,
+    wyRaw: number,
+): ClosestSegmentPoint {
+    const vy = normalizeLngToReference(vyRaw, py);
+    const wy = normalizeLngToReference(wyRaw, py);
+    const l2 = dist2(vx, vy, wx, wy);
+    if (l2 === 0) {
+        return {
+            distanceKm: getDistanceInKm(px, py, vx, vy),
+            projLat: vx,
+            projLng: vy,
+        };
+    }
+
+    let t = ((px - vx) * (wx - vx) + (py - vy) * (wy - vy)) / l2;
+    t = Math.max(0, Math.min(1, t));
+
+    const projLat = vx + t * (wx - vx);
+    const projLng = vy + t * (wy - vy);
+    return {
+        distanceKm: getDistanceInKm(px, py, projLat, projLng),
+        projLat,
+        projLng,
+    };
+}
+
+function getLineSegments(lineInput: [number, number][] | [number, number][][]): [number, number][][] {
+    if (lineInput.length === 0) return [];
+    const isMultiLine = Array.isArray(lineInput[0]?.[0]);
+    return isMultiLine
+        ? (lineInput as [number, number][][])
+        : [lineInput as [number, number][]];
+}
+
 // Check each segment of a polyline to see if the point is within the threshold distance
 export function isPointNearLineSegments(
     lat: number,
@@ -74,18 +115,18 @@ export function isPointNearLineSegments(
 ): boolean {
     if (!lineInput || lineInput.length === 0) return false;
 
-    // Check if it's a nested array [number, number][][] or flat array [number, number][]
-    const isMultiLine = Array.isArray(lineInput[0]?.[0]);
-    const lines: [number, number][][] = isMultiLine
-        ? (lineInput as [number, number][][])
-        : [lineInput as [number, number][]];
-
+    const lines = getLineSegments(lineInput);
     for (const line of lines) {
         for (let i = 0; i < line.length - 1; i++) {
-            const vy = normalizeLngToReference(line[i][1], lng);
-            const wy = normalizeLngToReference(line[i + 1][1], lng);
-            const dist = distToSegment(lat, lng, line[i][0], vy, line[i + 1][0], wy);
-            if (dist <= thresholdKm) {
+            const { distanceKm } = closestPointOnSegment(
+                lat,
+                lng,
+                line[i][0],
+                line[i][1],
+                line[i + 1][0],
+                line[i + 1][1],
+            );
+            if (distanceKm <= thresholdKm) {
                 return true;
             }
         }
@@ -93,24 +134,78 @@ export function isPointNearLineSegments(
     return false;
 }
 
-// Helper to calculate shortest distance from point to a line segment
-// Technically this is a planar approximation of spherical distance, but sufficient for our small collision radii
-function distToSegment(px: number, py: number, vx: number, vy: number, wx: number, wy: number): number {
-    const l2 = dist2(vx, vy, wx, wy);
-    if (l2 === 0) return getDistanceInKm(px, py, vx, vy); // v == w case
-    
-    // Consider the line extending the segment, parameterized as v + t (w - v).
-    // We find projection of point p onto the line. 
-    // It falls where t = [(p-v) . (w-v)] / |w-v|^2
-    let t = ((px - vx) * (wx - vx) + (py - vy) * (wy - vy)) / l2;
-    t = Math.max(0, Math.min(1, t));
-    
-    // Projection falls on the segment
-    const projX = vx + t * (wx - vx);
-    const projY = vy + t * (wy - vy);
-    return getDistanceInKm(px, py, projX, projY);
+export interface NearestPointResult {
+    distanceKm: number;
+    nearestLat: number;
+    nearestLng: number;
+    inside: boolean;
+}
+
+// Finds the closest point on a City target (point, polygon area, or polyline/multiline).
+export function getNearestPointOnCity(
+    lat: number,
+    lng: number,
+    target: Pick<City, 'lat' | 'lng' | 'area' | 'line'>,
+): NearestPointResult {
+    if (target.area && target.area.length >= 3) {
+        if (isPointInPolygon(lat, lng, target.area)) {
+            return { distanceKm: 0, nearestLat: lat, nearestLng: lng, inside: true };
+        }
+
+        let best: ClosestSegmentPoint | null = null;
+        const poly = target.area;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const candidate = closestPointOnSegment(lat, lng, poly[j][0], poly[j][1], poly[i][0], poly[i][1]);
+            if (best === null || candidate.distanceKm < best.distanceKm) {
+                best = candidate;
+            }
+        }
+
+        if (best) {
+            return {
+                distanceKm: best.distanceKm,
+                nearestLat: best.projLat,
+                nearestLng: best.projLng,
+                inside: false,
+            };
+        }
+    } else if (target.line && target.line.length > 0) {
+        let best: ClosestSegmentPoint | null = null;
+        const lines = getLineSegments(target.line);
+        for (const line of lines) {
+            for (let i = 0; i < line.length - 1; i++) {
+                const candidate = closestPointOnSegment(
+                    lat,
+                    lng,
+                    line[i][0],
+                    line[i][1],
+                    line[i + 1][0],
+                    line[i + 1][1],
+                );
+                if (best === null || candidate.distanceKm < best.distanceKm) {
+                    best = candidate;
+                }
+            }
+        }
+
+        if (best) {
+            return {
+                distanceKm: best.distanceKm,
+                nearestLat: best.projLat,
+                nearestLng: best.projLng,
+                inside: false,
+            };
+        }
+    }
+
+    return {
+        distanceKm: getDistanceInKm(lat, lng, target.lat, target.lng),
+        nearestLat: target.lat,
+        nearestLng: target.lng,
+        inside: false,
+    };
 }
 
 function dist2(vx: number, vy: number, wx: number, wy: number): number {
-    return (vx - wx)*(vx - wx) + (vy - wy)*(vy - wy);
+    return (vx - wx) * (vx - wx) + (vy - wy) * (vy - wy);
 }

@@ -59,7 +59,7 @@
 │   │   ├── unlockables.ts            # Aircraft sprites, score thresholds, sound IDs
 │   │   └── regions/*.ts              # Regional datasets (netherlands, europe, asia, africa, americas, oceania)
 │   ├── hooks/
-│   │   ├── useAudio.ts               # Preloads & plays SFX / looping aircraft audio
+│   │   ├── useAudio.ts               # Lazily loads & plays SFX / looping aircraft audio
 │   │   ├── useControls.ts            # WASD / Arrow key state hook
 │   │   └── useHighScores.ts          # Per-(region, mode) localStorage high score persistence
 │   ├── i18n/
@@ -89,7 +89,7 @@
 5. **Repository Hygiene:**
    - **Never delete `public/CNAME`** — GitHub Pages depends on it for `geocopter.dekker.dev`.
    - **Never commit `.vite/`, `dist/`, or `node_modules/`.**
-   - Do not modify `public/sounds/eagle.mp3` casually without verifying it plays cleanly in browsers (see P1 in `IMPROVEMENT_PLAN.md` for planned re-encoding from 26.3 MB).
+   - `public/sounds/` holds lightweight audio assets (~992 KB total); `eagle.m4a` is a 10s mono AAC loop loaded lazily via `useAudio`. Keep total audio under 1 MB.
 
 ## Verification Checklist Before Finishing
 

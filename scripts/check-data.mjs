@@ -79,17 +79,20 @@ function isValidCoordPair(pair) {
 const errors = [];
 
 // 1. Validate regions & cities
+async function main() {
 const citiesPath = path.join(rootDir, 'src', 'data', 'cities.ts');
-const { REGIONS } = loadTsModule(citiesPath);
+const { REGIONS, loadRegionCities } = loadTsModule(citiesPath);
 
 if (!Array.isArray(REGIONS) || REGIONS.length === 0) {
     errors.push('REGIONS must be a non-empty array.');
 } else {
-    for (const region of REGIONS) {
-        if (!region || typeof region.id !== 'string' || region.id.trim() === '') {
+    for (const regionMeta of REGIONS) {
+        if (!regionMeta || typeof regionMeta.id !== 'string' || regionMeta.id.trim() === '') {
             errors.push('Encountered a region with missing or invalid id.');
             continue;
         }
+        const cities = await loadRegionCities(regionMeta.id);
+        const region = { ...regionMeta, cities };
         if (!Array.isArray(region.cities) || region.cities.length === 0) {
             errors.push(`[${region.id}] Region has no cities.`);
             continue;
@@ -231,3 +234,9 @@ if (errors.length > 0) {
     }
     process.exit(1);
 }
+}
+
+main().catch((err) => {
+    console.error('Data check crashed:', err);
+    process.exit(1);
+});

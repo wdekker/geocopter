@@ -22,20 +22,17 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
 
 ## P1 — Performance & Asset Optimization
 
-- [ ] **1. Optimize audio assets & lazy-load aircraft loops** (`public/sounds/eagle.mp3`, `src/hooks/useAudio.ts`)
-  - **Problem:** `public/sounds/eagle.mp3` is **26.3 MB** — over 95% of the entire deployed site size — and `useAudio.ts` (lines 22–31) eagerly creates and preloads all 9 audio files on initial mount, even for locked aircraft.
-  - **Fix:** Re-encode `eagle.mp3` to a short, mono/low-bitrate loop (~100–200 KB) and lazy-load each aircraft's sound only when selected or when a flight starts. Consider converting `.wav` SFX to compressed `.ogg`/`.mp3` if total audio exceeds ~1 MB.
-  - **Acceptance:** Total `public/sounds/` directory size is < 1 MB; initial page load downloads only essential UI sounds (or audio on first user gesture).
+- [x] **1. Optimize audio assets & lazy-load aircraft loops** (`public/sounds/eagle.m4a`, `src/hooks/useAudio.ts`)
+  - **Problem:** `public/sounds/eagle.mp3` was **26.3 MB** — over 95% of the entire deployed site size — and `useAudio.ts` eagerly created and preloaded all 9 audio files on initial mount, even for locked aircraft.
+  - **Resolution:** Trimmed the eagle audio to a 10.0s mono clip with 100ms fade-in/out and re-encoded to 64 kbps AAC (`public/sounds/eagle.m4a`, **83 KB**, total `public/sounds/` now **992 KB**). Updated `useAudio.ts` to lazily instantiate audio elements via `getOrCreateAudio` and expose `preloadSound` called on flight start.
 
-- [ ] **2. Code-split / lazy-load regional datasets** (`src/data/cities.ts`, `src/data/regions/*.ts`)
-  - **Problem:** All 6 regional TypeScript files (~2.0 MB of raw coordinates/geometries) are statically imported into the main bundle even when the user only plays a single region.
-  - **Fix:** Store lightweight region metadata (`id`, `name`, `center`, `zoom`, `bounds`, `proximityScale`) separately and dynamically `import()` the selected region's data on demand (loading all global regions only when `world` is selected).
-  - **Acceptance:** Initial JS bundle size drops dramatically; Vite emits separate chunks per region.
+- [x] **2. Code-split / lazy-load regional datasets** (`src/data/types.ts`, `src/data/cities.ts`, `src/components/StartScreen.tsx`, `src/components/Map.tsx`, `scripts/check-data.mjs`)
+  - **Problem:** All 6 regional TypeScript files (~2.0 MB of raw coordinates/geometries) were statically imported into the main bundle even when the user only played a single region.
+  - **Resolution:** Split `RegionMeta` from `Region`, added cached dynamic-`import()` `loadRegionCities(regionId)` in `src/data/cities.ts`, updated `Map.tsx`/`StartScreen.tsx` to load asynchronously with an `isLoadingRegion` button state, and updated `scripts/check-data.mjs` to validate asynchronously. Initial JS bundle dropped from **1,865.8 kB (582.0 kB gzip)** to **387.3 kB (118.5 kB gzip)** with 6 separate region chunks.
 
-- [ ] **3. Improve visibility & signal strength for large natural features** (`src/components/Map.tsx`, `src/utils/distance.ts`)
-  - **Problem:** For large polygons/rivers (`area`/`line`), `Map.tsx` (lines 185–191) calculates `dist` only to the single centroid `(lat, lng)`. Players flying right over the edge of a huge desert, sea, or river can see `Weak` signal or not see the highlighted geometry until near the centroid.
-  - **Fix:** Precompute a bounding box per feature and compute minimum distance to the polygon/polyline (or use centroid only as a fast path outside the padded bbox).
-  - **Acceptance:** Approaching any part of a river/lake/desert yields accurate `Medium`/`Strong` signal and timely highlight visibility.
+- [x] **3. Improve visibility & signal strength for large natural features** (`src/utils/distance.ts`, `src/components/Map.tsx`)
+  - **Problem:** For large polygons/rivers (`area`/`line`), `Map.tsx` calculated `dist` and `bearing` only to the single centroid `(lat, lng)`.
+  - **Resolution:** Added antimeridian-safe `getNearestPointOnCity(lat, lng, target)` (returning `distanceKm`, `nearestLat`, `nearestLng`, and `inside`) and updated both render-time signal/visibility/bearing and event-driven collision detection in `Map.tsx` to use it.
 
 - [ ] **4. Audit `public/screenshot.png` deployment necessity** (`public/screenshot.png`)
   - **Problem:** `public/screenshot.png` (1.3 MB) is only referenced by `README.md` (`./public/screenshot.png`), yet Vite copies it into `dist/` and deploys it to `gh-pages`.
