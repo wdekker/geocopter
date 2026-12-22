@@ -2,11 +2,29 @@ import React from 'react';
 import { REGIONS, type Region } from '../data/cities';
 import { UNLOCKABLE_AIRCRAFT, type Aircraft } from '../data/unlockables';
 import { useTranslation } from '../contexts/LanguageContext';
-import type { Language } from '../i18n/translations';
+import type { Language, TranslationKey } from '../i18n/translations';
 
 interface FullscreenDocumentElement extends HTMLElement {
     webkitRequestFullscreen?: () => Promise<void> | void;
 }
+
+interface CategoryGroup {
+    id: string;
+    icon: string;
+    labelKey: TranslationKey;
+    types: string[];
+}
+
+const CATEGORY_GROUPS: CategoryGroup[] = [
+    { id: 'city', icon: '🏢', labelKey: 'cities', types: ['city'] },
+    { id: 'river', icon: '〰️', labelKey: 'rivers', types: ['river'] },
+    { id: 'lake_sea', icon: '🌊', labelKey: 'lakesAndSeas', types: ['lake', 'sea'] },
+    { id: 'mountain', icon: '⛰️', labelKey: 'mountains', types: ['mountain'] },
+    { id: 'island', icon: '🏝️', labelKey: 'islands', types: ['island'] },
+    { id: 'national_park', icon: '🌲', labelKey: 'national_parks', types: ['national_park'] },
+    { id: 'canal', icon: '🌁', labelKey: 'canals', types: ['canal'] },
+    { id: 'desert', icon: '🐪', labelKey: 'deserts', types: ['desert'] },
+];
 
 interface StartScreenProps {
     onStart: (region: Region, hardcore: boolean, categories: string[]) => void;
@@ -39,15 +57,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     const [view, setView] = React.useState<'main' | 'settings'>('main');
     const { t, language, setLanguage } = useTranslation();
 
-    const handleCategoryToggle = (cat: string) => {
-        if (categories.includes(cat)) {
-            // Uncheck, but only if it's not the last one
-            if (categories.length > 1) {
-                setCategories(categories.filter(c => c !== cat));
+    const handleGroupToggle = (group: CategoryGroup) => {
+        const isChecked = group.types.some(type => categories.includes(type));
+        if (isChecked) {
+            const remaining = categories.filter(c => !group.types.includes(c));
+            if (remaining.length > 0) {
+                setCategories(remaining);
             }
         } else {
-            // Check
-            setCategories([...categories, cat]);
+            setCategories(Array.from(new Set([...categories, ...group.types])));
         }
     };
 
@@ -276,33 +294,31 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         <h3 style={{ marginBottom: '15px', color: '#ccc', fontSize: '1.2rem' }}>{t('targetTypes')}:</h3>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('city') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('city') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('city')} onChange={() => handleCategoryToggle('city')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('city')} /> 🏢 {t('cities')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('river') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('river') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('river')} onChange={() => handleCategoryToggle('river')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('river')} /> 〰️ {t('rivers')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('lake') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('lake') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('lake')} onChange={() => { handleCategoryToggle('lake'); if (!categories.includes('lake')) { if (!categories.includes('sea')) setCategories([...categories, 'lake', 'sea']); } else { setCategories(categories.filter(c => c !== 'lake' && c !== 'sea')); } }} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('lake')} /> 🌊 {t('lakesAndSeas')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('mountain') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('mountain') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('mountain')} onChange={() => handleCategoryToggle('mountain')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('mountain')} /> ⛰️ {t('mountains')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('island') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('island') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('island')} onChange={() => handleCategoryToggle('island')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('island')} /> 🏝️ {t('islands')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('national_park') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('national_park') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('national_park')} onChange={() => handleCategoryToggle('national_park')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('national_park')} /> 🌲 {t('national_parks')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('canal') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('canal') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('canal')} onChange={() => handleCategoryToggle('canal')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('canal')} /> 🌁 {t('canals')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('bay') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('bay') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('bay')} onChange={() => { handleCategoryToggle('bay'); if (!categories.includes('bay')) { if (!categories.includes('peninsula')) setCategories([...categories, 'bay', 'peninsula']); } else { setCategories(categories.filter(c => c !== 'bay' && c !== 'peninsula')); } }} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('bay')} /> 🏖️ {t('bays_and_peninsulas')}
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', cursor: categories.length > 1 || !categories.includes('desert') ? 'pointer' : 'not-allowed', color: categories.length === 1 && categories.includes('desert') ? '#888' : 'white' }}>
-                                <input type="checkbox" checked={categories.includes('desert')} onChange={() => handleCategoryToggle('desert')} style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }} disabled={categories.length === 1 && categories.includes('desert')} /> 🐪 {t('deserts')}
-                            </label>
+                            {CATEGORY_GROUPS.map(group => {
+                                const isChecked = group.types.some(type => categories.includes(type));
+                                const remainingIfUnchecked = categories.filter(c => !group.types.includes(c));
+                                const isDisabled = isChecked && remainingIfUnchecked.length === 0;
+                                return (
+                                    <label
+                                        key={group.id}
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            cursor: isDisabled ? 'not-allowed' : 'pointer',
+                                            color: isDisabled ? '#888' : 'white',
+                                        }}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={isChecked}
+                                            onChange={() => handleGroupToggle(group)}
+                                            style={{ margin: '0 10px 0 0', width: '18px', height: '18px' }}
+                                            disabled={isDisabled}
+                                        />{' '}
+                                        {group.icon} {t(group.labelKey)}
+                                    </label>
+                                );
+                            })}
                         </div>
 
                         <div style={{ height: '1px', backgroundColor: '#555', margin: '20px 0' }}></div>

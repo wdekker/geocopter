@@ -4,33 +4,21 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
 
 ## P0 — Critical Bugs & Runtime Correctness
 
-- [ ] **1. Frame-rate independent flight physics & diagonal normalization** (`src/components/Helicopter.tsx`)
-  - **Problem:** Movement adds a fixed `BASE_SPEED = 0.05` degrees per `requestAnimationFrame` tick (line 7, 101), so players on 120 Hz/144 Hz displays fly 2–2.4× faster than on 60 Hz. Holding two directional keys (e.g., `W + D`) also moves at √2× speed because keyboard vectors are not normalized.
-  - **Fix:** Compute `dt = Math.min((now - lastTime) / 1000, 0.05)` in the `rAF` loop, express speed in degrees per second, and normalize `(dLat, dLng)` before multiplying by `speed * dt`.
-  - **Acceptance:** Identical flight distance per second at 30 Hz, 60 Hz, and 120 Hz; diagonal flight matches cardinal speed.
+- [x] **1. Frame-rate independent flight physics & diagonal normalization** (`src/components/Helicopter.tsx`)
+  - **Problem:** Movement added a fixed `BASE_SPEED = 0.05` degrees per `requestAnimationFrame` tick, so players on 120 Hz/144 Hz displays flew 2–2.4× faster than on 60 Hz, and holding two directional keys moved at √2× speed.
+  - **Resolution:** Replaced with `BASE_SPEED_DEG_PER_SEC = 3.0`, clamped frame delta `dt = Math.min((now - lastTime) / 1000, 0.05)`, and normalized keyboard/pointer vectors with `Math.hypot`.
 
-- [ ] **2. Game loop, controls & timer React hygiene** (`src/components/Helicopter.tsx`, `src/hooks/useControls.ts`, `src/components/Map.tsx`)
-  - **Problems:**
-    - `Helicopter.tsx` (lines 93–189) calls `setScaleX`, `setRotation`, and `map.panTo` inside the `setPosition(prev => ...)` state updater, and depends on `[keys, scaleX, ...]`, tearing down and restarting `rAF` on every keypress and turn.
-    - `Helicopter.tsx` (lines 18–19) stores pointer state in module globals (`globalPointerActive`, `globalTargetDestination`), and `Map.tsx` (lines 105–112, 316–320) uses `window._lastTargetName`.
-    - `Map.tsx` (lines 140–162) includes `timeRemaining` and `score` in the timer `useEffect` deps, recreating `setInterval` every second, and runs `setGameState`, `stopSound`, `saveScore`, `setIsNewHighScore`, and `playSound` inside the `setTimeRemaining` updater.
-    - `Map.tsx` (line 215) calls `setTimeout(() => setMessage(''), 2500)` without clearing on unmount, quit, or overlapping target finds.
-  - **Fix:** Store pressed keys in a `useRef` in `useControls.ts` (and track position/pointer in refs inside `Helicopter.tsx`); run a single `rAF` loop per play session. Store `lastTargetNameRef` in `Map.tsx`, keep a single 1s interval while `gameState === 'PLAYING'`, handle end-of-round side effects in a dedicated effect/handler using fresh refs, and manage the feedback banner timeout with cleanup.
-  - **Acceptance:** Zero side effects inside React state updaters; `rAF` and `setInterval` are created once per session; rapid city finds never prematurely clear the latest banner.
+- [x] **2. Game loop, controls & timer React hygiene** (`src/components/Helicopter.tsx`, `src/hooks/useControls.ts`, `src/components/Map.tsx`)
+  - **Problem:** State-updater side effects, `rAF` restarting on keypress, module globals and `window._lastTargetName`, interval recreating every second, and uncleaned `setTimeout`.
+  - **Resolution:** Converted `useControls` to a ref (with lowercase key normalization and `blur` reset), replaced `Helicopter` globals with refs and a single stable `rAF` loop per session, replaced `window._lastTargetName` with `lastTargetKeyRef`, switched to a single 1s countdown interval backed by refs, moved collision detection into event-driven `handleHelicopterMove` (removing the `eslint-disable`), and cleaned up `messageTimeoutRef` on restart/quit/unmount.
 
-- [ ] **3. Fix unreachable Oceania antimeridian-crossing targets** (`src/data/cities.ts`, `src/components/Helicopter.tsx`, `src/utils/distance.ts`)
-  - **Problem:** Oceania's bounds are `[15.0, -50.0, 220.0, 110.0]` (`cities.ts:71`), but four entries use negative longitudes: `Apia (-171.7695)`, `Nuku'alofa (-175.2018)`, `Papeete (-149.5696)`, and `Bora Bora (-151.7415)` (`oceania.ts:29-31, 4080`). `Helicopter.tsx` clamps `lng` to `[110, 220]` with `wrapLongitude = false`, making those targets unreachable.
-  - **Fix:** Either support antimeridian-aware longitude wrapping/normalization in `Helicopter.tsx` (shifting `lng < 0` into `[180, 360]` when `east > 180` and normalizing Leaflet display coordinates) and shortest-arc longitude delta in `getDistanceInKm`/`getBearing`, or normalize Oceania's data/bounds consistently.
-  - **Acceptance:** All 4 Pacific targets can be flown to, visually displayed near the helicopter, and successfully scored.
+- [x] **3. Fix unreachable Oceania antimeridian-crossing targets** (`src/data/cities.ts`, `src/components/Helicopter.tsx`, `src/utils/distance.ts`, `src/components/Map.tsx`)
+  - **Problem:** Oceania's bounds `[15.0, -50.0, 220.0, 110.0]` caused `Apia`, `Nuku'alofa`, `Papeete`, and `Bora Bora` (`lng` in `-175..-149`) to be unreachable.
+  - **Resolution:** Added `normalizeLngToReference(lng, refLng)` in `src/utils/distance.ts`, applied it inside `isPointInPolygon` and `isPointNearLineSegments`, normalized displayed Marker/Polygon/Polyline longitudes relative to the helicopter in `Map.tsx`, and shifted active pointer destinations when wrapping across `±180°` in `Helicopter.tsx`.
 
-- [ ] **4. Fix `HUD` targetType prop, `StartScreen` category checkboxes & duplicate disambiguation** (`src/components/Map.tsx`, `src/components/HUD.tsx`, `src/components/StartScreen.tsx`)
-  - **Problems:**
-    - `Map.tsx` (lines 251–262) does not pass `targetType={currentTarget.type}` to `HUD`, so non-city types are never shown in the HUD label.
-    - `StartScreen.tsx` (lines 284 and 299) calls `handleCategoryToggle(...)` and then immediately calls `setCategories(...)` in the same handler for `lake`/`sea` and `bay`/`peninsula`, causing stale state overwrites and allowing `categories` to become empty (disabling Start or falling back silently).
-    - `bay` and `peninsula` have **0 entries** across all 6 regional datasets, yet appear as a selectable category checkbox.
-    - Target deduplication in `Map.tsx` (line 107) checks only `name`, conflating distinct cities that share a name across countries (e.g., `San Jose`, USA vs. `San Jose`, Costa Rica in `americas.ts`).
-  - **Fix:** Pass `targetType={currentTarget.type}` in `Map.tsx`; rewrite grouped toggles in `StartScreen.tsx` as pure atomic updates that preserve the "at least one category active" invariant; either populate `bay`/`peninsula` features or remove the empty checkbox; compare `${name}|${country}` for repeat prevention.
-  - **Acceptance:** Non-city target types appear properly in the HUD; toggling Lakes & Seas works cleanly without leaving `categories` empty; no empty categories are exposed in Settings.
+- [x] **4. Fix `HUD` targetType prop, `StartScreen` category checkboxes & duplicate disambiguation** (`src/components/Map.tsx`, `src/components/HUD.tsx`, `src/components/StartScreen.tsx`, `src/i18n/translations.ts`)
+  - **Problem:** Missing `targetType` prop, double `setCategories` calls in `StartScreen`, empty `bay`/`peninsula` checkbox, and name-only repeat prevention.
+  - **Resolution:** Passed `targetType={currentTarget.type}` to `HUD` with an explicit `TARGET_TYPE_LABEL_KEYS` map, refactored `StartScreen` to atomic `CATEGORY_GROUPS` toggles removing empty `bay`/`peninsula` (and its unused `bays_and_peninsulas` i18n key), sanitized persisted categories on load, and disambiguated repeats by `${name}|${country}|${type || 'city'}`.
 
 ## P1 — Performance & Asset Optimization
 
@@ -67,7 +55,7 @@ This prioritized roadmap tracks known bugs, performance bottlenecks, technical d
 
 - [ ] **3. Complete localization & RTL support** (`src/i18n/translations.ts`, `src/components/StartScreen.tsx`, `src/contexts/LanguageContext.tsx`)
   - **Problems:**
-    - 12 keys (`settings`, `backToMenu`, `targetTypes`, `cities`, `rivers`, `lakesAndSeas`, `mountains`, `islands`, `national_parks`, `canals`, `bays_and_peninsulas`, `deserts`) remain in English across all 9 non-English locales.
+    - 11 keys (`settings`, `backToMenu`, `targetTypes`, `cities`, `rivers`, `lakesAndSeas`, `mountains`, `islands`, `national_parks`, `canals`, `deserts`) remain in English across all 9 non-English locales.
     - `"Difficulty:"` in `StartScreen.tsx:308`, footer labels, region names (`cities.ts`), and aircraft names (`unlockables.ts`) are hardcoded in English.
     - Arabic (`ar`) does not set `document.documentElement.dir = 'rtl'` or `lang`.
     - `LanguageContext.tsx:58` uses `new RegExp('{' + paramKey + '}', 'g')`; prefer `String.prototype.replaceAll`.

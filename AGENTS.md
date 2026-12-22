@@ -78,7 +78,7 @@
    - `strict`, `noUnusedLocals`, and `noUnusedParameters` are enforced. Avoid `any`; type browser extensions and GeoJSON/geometry structures explicitly.
 2. **React 19 & `eslint-plugin-react-hooks` v7:**
    - Initialize state from `localStorage` or `navigator` via lazy `useState(() => ...)` initializers rather than calling `setState` inside `useEffect`.
-   - Avoid side effects (like `setState` on other states, `map.panTo`, or `saveScore`) inside state updater callbacks (`setFoo(prev => ...)`). See `IMPROVEMENT_PLAN.md` P0 for remaining legacy sites in `Map.tsx` and `Helicopter.tsx`.
+   - Avoid side effects (like `setState` on other states, `map.panTo`, or `saveScore`) inside state updater callbacks (`setFoo(prev => ...)`). Keep animation/input/timer loops ref-driven and event-based.
 3. **Geospatial Coordinate Convention:**
    - **Leaflet & `src/data/regions/*.ts` use `[lat, lng]`.**
    - **GeoJSON & Nominatim API responses use `[lng, lat]`.** Always swap when converting external geometry into `src/data/regions/*.ts`.

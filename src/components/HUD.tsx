@@ -2,6 +2,17 @@ import React from 'react';
 import { useTranslation } from '../contexts/LanguageContext';
 import type { TranslationKey } from '../i18n/translations';
 
+const TARGET_TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+    river: 'rivers',
+    lake: 'lakesAndSeas',
+    sea: 'lakesAndSeas',
+    mountain: 'mountains',
+    island: 'islands',
+    national_park: 'national_parks',
+    canal: 'canals',
+    desert: 'deserts',
+};
+
 interface HUDProps {
     score: number;
     timeRemaining: number;
@@ -18,6 +29,7 @@ interface HUDProps {
 
 export const HUD: React.FC<HUDProps> = ({ score, timeRemaining, targetCity, targetState, targetCountry, targetType = 'city', message, hardcoreMode, signalStrength, bearing, onQuit }) => {
     const { t } = useTranslation();
+    const targetTypeLabelKey = targetType !== 'city' ? TARGET_TYPE_LABEL_KEYS[targetType] : undefined;
 
     // Format mm:ss
     const formatTime = (seconds: number) => {
@@ -46,7 +58,7 @@ export const HUD: React.FC<HUDProps> = ({ score, timeRemaining, targetCity, targ
             <div>
                 <h1 className="responsive-hud-title" style={{ margin: 0, fontSize: '2rem' }}>GeoCopter</h1>
                 <h2 className="responsive-hud-subtitle" style={{ margin: '5px 0', fontSize: '1.5rem', color: '#ffd700' }}>
-                    {t('target')}: {targetCity}{targetType !== 'city' ? ` (${t((targetType === 'bay' || targetType === 'peninsula' ? 'bays_and_peninsulas' : targetType === 'national_park' ? 'national_parks' : targetType + 's') as TranslationKey)})` : ''} {hardcoreMode ? '(???)' : (targetState ? `(${targetState}, ${targetCountry})` : `(${targetCountry})`)}
+                    {t('target')}: {targetCity}{targetTypeLabelKey ? ` (${t(targetTypeLabelKey)})` : ''} {hardcoreMode ? '(???)' : (targetState ? `(${targetState}, ${targetCountry})` : `(${targetCountry})`)}
                 </h2>
 
                 <div style={{

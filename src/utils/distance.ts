@@ -40,16 +40,26 @@ export function getBearing(lat1: number, lon1: number, lat2: number, lon2: numbe
     return bearing;
 }
 
+// Normalizes a longitude so it lies within [-180, +180] of refLng (antimeridian-safe)
+export function normalizeLngToReference(lng: number, refLng: number): number {
+    let normalized = lng;
+    while (normalized - refLng > 180) normalized -= 360;
+    while (normalized - refLng < -180) normalized += 360;
+    return normalized;
+}
+
 // Ray-casting algorithm to determine if a point is inside a polygon
 export function isPointInPolygon(lat: number, lng: number, polygon: [number, number][]): boolean {
     let isInside = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const xi = polygon[i][0], yi = polygon[i][1];
-        const xj = polygon[j][0], yj = polygon[j][1];
-        
+        const xi = polygon[i][0];
+        const yi = normalizeLngToReference(polygon[i][1], lng);
+        const xj = polygon[j][0];
+        const yj = normalizeLngToReference(polygon[j][1], lng);
+
         const intersect = ((yi > lng) !== (yj > lng)) &&
             (lat < (xj - xi) * (lng - yi) / (yj - yi) + xi);
-            
+
         if (intersect) isInside = !isInside;
     }
     return isInside;
@@ -72,7 +82,9 @@ export function isPointNearLineSegments(
 
     for (const line of lines) {
         for (let i = 0; i < line.length - 1; i++) {
-            const dist = distToSegment(lat, lng, line[i][0], line[i][1], line[i+1][0], line[i+1][1]);
+            const vy = normalizeLngToReference(line[i][1], lng);
+            const wy = normalizeLngToReference(line[i + 1][1], lng);
+            const dist = distToSegment(lat, lng, line[i][0], vy, line[i + 1][0], wy);
             if (dist <= thresholdKm) {
                 return true;
             }

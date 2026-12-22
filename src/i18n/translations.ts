@@ -32,7 +32,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     nl: {
@@ -68,7 +67,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     es: {
@@ -104,7 +102,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     zh: {
@@ -140,7 +137,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     hi: {
@@ -176,7 +172,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     ar: {
@@ -212,7 +207,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     fr: {
@@ -248,7 +242,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     de: {
@@ -284,7 +277,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     pt: {
@@ -320,7 +312,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     },
     it: {
@@ -356,7 +347,6 @@ export const translations = {
         islands: "Islands",
         national_parks: "National Parks",
         canals: "Canals",
-        bays_and_peninsulas: "Bays & Peninsulas",
         deserts: "Deserts"
     }
 };

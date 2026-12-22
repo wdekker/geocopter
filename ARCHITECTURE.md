@@ -48,10 +48,11 @@ flowchart TD
 `GameMap` owns the top-level round lifecycle with three states:
 
 - **`MENU`:** Renders `StartScreen` over the live map centered on `activeRegion`. Allows selecting region, unlocked aircraft, language, target categories, and hardcore mode.
-- **`PLAYING`:** Starts a 120-second countdown (`MAX_GAME_TIME_SECONDS = 120`), mounts `HUD` and `Helicopter`, plays `'start'` SFX plus the active aircraft's looping sound, and runs collision/proximity checks whenever `helicopterPos` or `currentTarget` changes.
+- **`PLAYING`:** Starts a single 120-second countdown interval (`MAX_GAME_TIME_SECONDS = 120`), mounts `HUD` and `Helicopter`, plays `'start'` SFX plus the active aircraft's looping sound, and handles collision detection in the event-driven `handleHelicopterMove` callback while deriving `bearing`, `showTarget`, and `signalStrength` during render.
   - Scoring: `+100` points per target in Normal mode, `+200` in Hardcore mode.
-  - Target selection: Filters `activeRegion.cities` by active `categories` (falls back to all region entries if empty) and retries up to 10 times to avoid repeating the previous target (`window._lastTargetName`).
-- **`GAME_OVER`:** Stops aircraft audio, plays `'finish'`, calls `saveScore(activeRegion.id, hardcoreMode, score)`, and displays `GameOverScreen`.
+  - Target selection: Filters `activeRegion.cities` by active `categories` (sanitized on load, falling back to all region entries if empty) and retries up to 10 times to avoid repeating the previous target (`lastTargetKeyRef`, keyed by `${name}|${country}|${type}`).
+  - Antimeridian display: Normalizes Marker, Polygon, and Polyline longitudes relative to the helicopter via `normalizeLngToReference` so Pacific and dateline targets render on the active map copy.
+- **`GAME_OVER`:** Stops aircraft audio, plays `'finish'`, calls `saveScore(activeRegion.id, hardcoreMode, scoreRef.current)`, and displays `GameOverScreen`.
 
 Thresholds scale per region via `activeRegion.proximityScale`:
 - `BASE_COLLISION_THRESHOLD_KM = 50`
@@ -61,23 +62,23 @@ Thresholds scale per region via `activeRegion.proximityScale`:
 ### 2. Flight & Control Loop (`src/components/Helicopter.tsx`, `src/hooks/useControls.ts`)
 
 - The helicopter sprite stays pinned at viewport center (`50%`, `50%`); flying moves the underlying Leaflet map via `map.panTo(newPos, { animate: false })`.
-- **Keyboard input (`useControls.ts`):** Tracks `w/a/s/d` and `Arrow*` keys on `window`. Keyboard input clears any active pointer target.
-- **Pointer & touch input (`Helicopter.tsx`):** Uses React-Leaflet `useMapEvents` for mouse drag/hold plus native capture-phase `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners on the map container so Leaflet does not swallow touch gestures.
-- **Pointer persistence:** `globalPointerActive` and `globalTargetDestination` live at module scope so held touches/drags survive target-found re-renders.
+- **Keyboard input (`useControls.ts`):** Stores `w/a/s/d` and `Arrow*` key state in a `useRef` (with lowercase normalization and `window` `blur` reset) so key transitions do not trigger React re-renders or restart the `rAF` loop. Keyboard input clears any active pointer target and normalizes diagonal vectors via `Math.hypot`.
+- **Pointer & touch input (`Helicopter.tsx`):** Uses React-Leaflet `useMapEvents` for mouse drag/hold plus native capture-phase `touchstart`/`touchmove`/`touchend`/`touchcancel` listeners on the map container so Leaflet does not swallow touch gestures. Pointer and position state live in component refs (`pointerActiveRef`, `targetDestinationRef`, `posRef`), surviving target-found re-renders without module globals.
 - **Bounds & wrapping:**
   - Latitude is clamped to `[south, north]`.
-  - For `wrapLongitude` (`world` region), longitude wraps continuously across `±180°`.
+  - For `wrapLongitude` (`world` region), longitude wraps continuously across `±180°` (shifting any active pointer destination alongside it).
   - For regional maps, longitude is clamped to `[west, east]`.
-- **Speed:** `BASE_SPEED = 0.05` degrees per animation frame scaled by `activeRegion.proximityScale`.
+- **Speed:** Frame-rate independent `BASE_SPEED_DEG_PER_SEC = 3.0` degrees per second scaled by `activeRegion.proximityScale` and clamped `dt` (`<= 0.05s`).
 
 ### 3. Geospatial & Collision Engine (`src/utils/distance.ts`)
 
 All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 
+- `normalizeLngToReference(lng, refLng)`: Shifts a longitude by multiples of `360°` into `[refLng - 180, refLng + 180]` for antimeridian-safe hit-testing and rendering.
 - `getDistanceInKm(lat1, lon1, lat2, lon2)`: Great-circle Haversine distance (`R = 6371 km`). Used for signal strength, visibility checks, and point target collision.
 - `getBearing(lat1, lon1, lat2, lon2)`: Initial forward azimuth (`0–360°`) used to rotate the compass hint arrow when signal is `Weak`.
-- `isPointInPolygon(lat, lng, polygon)`: Ray-casting test used for `area` targets (lakes, seas, mountains, islands, national parks, deserts).
-- `isPointNearLineSegments(lat, lng, lineInput, thresholdKm)`: Planar projection onto each segment followed by Haversine distance to the projected point; supports both `LineString` (`[number, number][]`) and `MultiLineString` (`[number, number][][]`).
+- `isPointInPolygon(lat, lng, polygon)`: Antimeridian-safe ray-casting test used for `area` targets (lakes, seas, mountains, islands, national parks, deserts).
+- `isPointNearLineSegments(lat, lng, lineInput, thresholdKm)`: Antimeridian-safe planar projection onto each segment followed by Haversine distance to the projected point; supports both `LineString` (`[number, number][]`) and `MultiLineString` (`[number, number][][]`).
 
 ### 4. Geographic Dataset & OSM Pipeline
 
@@ -121,8 +122,7 @@ All coordinates in the app use Leaflet's `[lat, lng]` ordering:
 
 ## Known Architectural Constraints
 
-Several deliberate cleanup items were deferred from the initial documentation/CI pass and are tracked with concrete locations and acceptance criteria in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), notably:
-- Frame-rate dependent flight speed and React state-updater side effects in `Helicopter.tsx` / `Map.tsx`.
-- Unreachable antimeridian-crossing Oceania targets when clamped against `[110, 220]`.
+Several optimization and polish items remain tracked with concrete locations and acceptance criteria in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md), notably:
 - Large static bundle assets (`public/sounds/eagle.mp3` at ~26.3 MB and eagerly bundled regional datasets at ~2 MB).
+- Nearest-edge distance calculations for very large polygon/river features.
 - Missing automated unit tests and partial non-English translations.

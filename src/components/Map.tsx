@@ -1,10 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Polygon, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Helicopter } from './Helicopter';
 import { REGIONS, type Region, type City } from '../data/cities';
-import { getDistanceInKm, getBearing, isPointInPolygon, isPointNearLineSegments } from '../utils/distance';
+import {
+    getDistanceInKm,
+    getBearing,
+    isPointInPolygon,
+    isPointNearLineSegments,
+    normalizeLngToReference,
+} from '../utils/distance';
 import { HUD } from './HUD';
 import { StartScreen } from './StartScreen';
 import { GameOverScreen } from './GameOverScreen';
@@ -20,6 +26,18 @@ const BASE_MEDIUM_SIGNAL_THRESHOLD_KM = 800;
 
 const MAP_URL_NORMAL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const MAP_URL_HARDCORE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
+const VALID_CATEGORIES = new Set([
+    'city',
+    'river',
+    'lake',
+    'sea',
+    'mountain',
+    'island',
+    'national_park',
+    'canal',
+    'desert',
+]);
 
 const targetIcon = L.divIcon({
     className: 'target-icon',
@@ -47,6 +65,26 @@ const MapCenterUpdater: React.FC<{ center: [number, number]; zoom: number }> = (
 };
 
 type GameState = 'MENU' | 'PLAYING' | 'GAME_OVER';
+
+function getTargetKey(city: City): string {
+    return `${city.name}|${city.country}|${city.type || 'city'}`;
+}
+
+function normalizeLineForDisplay(
+    line: [number, number][] | [number, number][][],
+    refLng: number,
+): [number, number][] | [number, number][][] {
+    if (line.length === 0) return line;
+    const isMultiLine = Array.isArray(line[0]?.[0]);
+    if (isMultiLine) {
+        return (line as [number, number][][]).map(segment =>
+            segment.map(([lat, lng]) => [lat, normalizeLngToReference(lng, refLng)] as [number, number]),
+        );
+    }
+    return (line as [number, number][]).map(
+        ([lat, lng]) => [lat, normalizeLngToReference(lng, refLng)] as [number, number],
+    );
+}
 
 export const GameMap: React.FC = () => {
     const { playSound, stopSound } = useAudio();
@@ -86,7 +124,15 @@ export const GameMap: React.FC = () => {
     const [categories, setCategoriesState] = useState<string[]>(() => {
         try {
             const saved = window.localStorage.getItem('geocopter_categories');
-            if (saved) return JSON.parse(saved);
+            if (saved) {
+                const parsed: unknown = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    const filtered = parsed.filter(
+                        (cat): cat is string => typeof cat === 'string' && VALID_CATEGORIES.has(cat),
+                    );
+                    if (filtered.length > 0) return filtered;
+                }
+            }
         } catch {
             /* ignore localStorage errors */
         }
@@ -102,26 +148,76 @@ export const GameMap: React.FC = () => {
         }
     };
 
-    const assignNewTarget = useCallback((region: Region = activeRegion, activeCategories: string[] = categories) => {
+    // Refs for stable timers, event-driven collisions, and cleanup
+    const lastTargetKeyRef = useRef<string>('');
+    const scoreRef = useRef(0);
+    const currentTargetRef = useRef<City>(currentTarget);
+    const activeRegionRef = useRef<Region>(activeRegion);
+    const hardcoreModeRef = useRef(hardcoreMode);
+    const activeAircraftRef = useRef<Aircraft>(activeAircraft);
+    const saveScoreRef = useRef(saveScore);
+    const categoriesRef = useRef(categories);
+    const tRef = useRef(t);
+    const messageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        currentTargetRef.current = currentTarget;
+    }, [currentTarget]);
+    useEffect(() => {
+        activeRegionRef.current = activeRegion;
+    }, [activeRegion]);
+    useEffect(() => {
+        hardcoreModeRef.current = hardcoreMode;
+    }, [hardcoreMode]);
+    useEffect(() => {
+        activeAircraftRef.current = activeAircraft;
+    }, [activeAircraft]);
+    useEffect(() => {
+        saveScoreRef.current = saveScore;
+    }, [saveScore]);
+    useEffect(() => {
+        categoriesRef.current = categories;
+    }, [categories]);
+    useEffect(() => {
+        tRef.current = t;
+    }, [t]);
+
+    const clearMessageTimeout = useCallback(() => {
+        if (messageTimeoutRef.current !== null) {
+            clearTimeout(messageTimeoutRef.current);
+            messageTimeoutRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => {
+        return () => clearMessageTimeout();
+    }, [clearMessageTimeout]);
+
+    const assignNewTarget = useCallback((region: Region, activeCategories: string[]) => {
         let availableCities = region.cities.filter(c => activeCategories.includes(c.type || 'city'));
         if (availableCities.length === 0) availableCities = region.cities; // Failsafe
 
         let newTarget = availableCities[Math.floor(Math.random() * availableCities.length)];
 
-        // Ensure we don't get the same target twice in a row if there are multiple
-        // Use a generic ref check to avoid stale closures during region switch
-        window._lastTargetName = window._lastTargetName || '';
+        // Avoid picking the exact same target twice in a row (disambiguated by name + country + type)
         let attempts = 0;
-        while (newTarget.name === window._lastTargetName && availableCities.length > 1 && attempts < 10) {
+        while (getTargetKey(newTarget) === lastTargetKeyRef.current && availableCities.length > 1 && attempts < 10) {
             newTarget = availableCities[Math.floor(Math.random() * availableCities.length)];
             attempts++;
         }
 
-        window._lastTargetName = newTarget.name;
+        lastTargetKeyRef.current = getTargetKey(newTarget);
+        currentTargetRef.current = newTarget;
         setCurrentTarget(newTarget);
-    }, [activeRegion, categories]);
+    }, []);
 
     const startGame = (region: Region, hardcore: boolean, activeCategories: string[]) => {
+        clearMessageTimeout();
+        activeRegionRef.current = region;
+        hardcoreModeRef.current = hardcore;
+        categoriesRef.current = activeCategories;
+        scoreRef.current = 0;
+
         setActiveRegion(region);
         setHardcoreMode(hardcore);
         setCategories(activeCategories);
@@ -137,65 +233,88 @@ export const GameMap: React.FC = () => {
     };
 
     const handleQuitGame = () => {
+        clearMessageTimeout();
         stopSound(activeAircraft.soundId as SoundType);
         stopSound('chopper'); // failsafe for legacy
+        setMessage('');
         setGameState('MENU');
     };
 
-    // Timer Loop
+    // Single stable 1s countdown interval per playing session
     useEffect(() => {
-        let interval: ReturnType<typeof setInterval>;
-        if (gameState === 'PLAYING' && timeRemaining > 0) {
-            interval = setInterval(() => {
-                setTimeRemaining(t => {
-                    if (t <= 1) {
-                        setGameState('GAME_OVER');
-                        stopSound(activeAircraft.soundId as SoundType);
+        if (gameState !== 'PLAYING') return;
 
-                        // NOTE: Since the effect closure might be slightly stale, we trust the `score` state
-                        // inside the return callback to be accurate enough for end-game. In a prod app we'd use a ref.
-                        const newHighScoreAchieved = saveScore(activeRegion.id, hardcoreMode, score);
-                        setIsNewHighScore(newHighScoreAchieved);
+        let remaining = MAX_GAME_TIME_SECONDS;
+        const interval = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(interval);
+                setTimeRemaining(0);
+                setGameState('GAME_OVER');
+                stopSound(activeAircraftRef.current.soundId as SoundType);
 
-                        playSound('finish');
-                        return 0;
-                    }
-                    return t - 1;
-                });
-            }, 1000);
-        }
+                const newHighScoreAchieved = saveScoreRef.current(
+                    activeRegionRef.current.id,
+                    hardcoreModeRef.current,
+                    scoreRef.current,
+                );
+                setIsNewHighScore(newHighScoreAchieved);
+                playSound('finish');
+            } else {
+                setTimeRemaining(remaining);
+            }
+        }, 1000);
+
         return () => clearInterval(interval);
-    }, [gameState, timeRemaining, activeRegion.id, hardcoreMode, score, saveScore, playSound, stopSound, activeAircraft.soundId]);
+    }, [gameState, playSound, stopSound]);
 
-    // Derived proximity & collision metrics computed during render
+    // Event-driven collision handling invoked by Helicopter's rAF loop
+    const handleHelicopterMove = useCallback((newPos: [number, number]) => {
+        setHelicopterPos(newPos);
+
+        const target = currentTargetRef.current;
+        const region = activeRegionRef.current;
+        const collisionThresh = BASE_COLLISION_THRESHOLD_KM * region.proximityScale;
+
+        let hit = false;
+        if (target.area) {
+            hit = isPointInPolygon(newPos[0], newPos[1], target.area);
+        } else if (target.line) {
+            hit = isPointNearLineSegments(newPos[0], newPos[1], target.line, collisionThresh);
+        } else {
+            const dist = getDistanceInKm(newPos[0], newPos[1], target.lat, target.lng);
+            hit = dist < collisionThresh;
+        }
+
+        if (hit) {
+            playSound('success');
+            scoreRef.current += hardcoreModeRef.current ? 200 : 100;
+            setScore(scoreRef.current);
+            setMessage(tRef.current('foundCity', { city: target.name }));
+
+            clearMessageTimeout();
+            messageTimeoutRef.current = setTimeout(() => {
+                setMessage('');
+                messageTimeoutRef.current = null;
+            }, 2500);
+
+            assignNewTarget(region, categoriesRef.current);
+        }
+    }, [assignNewTarget, clearMessageTimeout, playSound]);
+
+    // Derived proximity metrics computed during render
     let bearing = 0;
     let showTarget = false;
     let signalStrength = 'Weak';
-    let isCollision = false;
 
     if (gameState === 'PLAYING') {
         const dist = getDistanceInKm(helicopterPos[0], helicopterPos[1], currentTarget.lat, currentTarget.lng);
         bearing = getBearing(helicopterPos[0], helicopterPos[1], currentTarget.lat, currentTarget.lng);
 
-        // Apply Proximity Scale based on region
         const visibilityThresh = BASE_VISIBILITY_THRESHOLD_KM * activeRegion.proximityScale;
         const mediumThresh = BASE_MEDIUM_SIGNAL_THRESHOLD_KM * activeRegion.proximityScale;
-        const collisionThresh = BASE_COLLISION_THRESHOLD_KM * activeRegion.proximityScale;
 
-        // Note: For geometric polygons we still calculate "dist" to the center point just for the
-        // "Signal Strength" meter, since calculating shortest distance to every vertex every frame is expensive
-        // The collision however will be precise.
         showTarget = dist < visibilityThresh;
-        if (currentTarget.area) {
-            // For large polygons, we just check if the point is strictly inside them, no extra radius buffer needed.
-            isCollision = isPointInPolygon(helicopterPos[0], helicopterPos[1], currentTarget.area);
-        } else if (currentTarget.line) {
-            isCollision = isPointNearLineSegments(helicopterPos[0], helicopterPos[1], currentTarget.line, collisionThresh);
-        } else {
-            // Standard point behavior
-            isCollision = dist < collisionThresh;
-        }
-
         if (dist < visibilityThresh) {
             signalStrength = 'Strong';
         } else if (dist < mediumThresh) {
@@ -203,21 +322,18 @@ export const GameMap: React.FC = () => {
         }
     }
 
-    // Handle collision side effects
-    useEffect(() => {
-        if (gameState !== 'PLAYING' || !isCollision) return;
-
-        /* eslint-disable react-hooks/set-state-in-effect -- event-driven collision refactor tracked in IMPROVEMENT_PLAN.md P0 #2 */
-        playSound('success');
-        setScore(s => s + (hardcoreMode ? 200 : 100)); // Double points for hardcore
-        setMessage(t('foundCity', { city: currentTarget.name }));
-
-        // Clear message after 2.5s
-        setTimeout(() => setMessage(''), 2500);
-
-        assignNewTarget();
-        /* eslint-enable react-hooks/set-state-in-effect */
-    }, [gameState, isCollision, currentTarget.name, assignNewTarget, hardcoreMode, playSound, t]);
+    // Normalize overlay longitudes relative to helicopter so antimeridian targets render on the active map copy
+    const refLng = helicopterPos[1];
+    const displayTargetPos: [number, number] = [
+        currentTarget.lat,
+        normalizeLngToReference(currentTarget.lng, refLng),
+    ];
+    const displayTargetArea = currentTarget.area
+        ? currentTarget.area.map(([lat, lng]) => [lat, normalizeLngToReference(lng, refLng)] as [number, number])
+        : undefined;
+    const displayTargetLine = currentTarget.line
+        ? normalizeLineForDisplay(currentTarget.line, refLng)
+        : undefined;
 
     return (
         <div
@@ -255,6 +371,7 @@ export const GameMap: React.FC = () => {
                     targetCity={currentTarget.name}
                     targetState={currentTarget.state}
                     targetCountry={currentTarget.country}
+                    targetType={currentTarget.type}
                     message={message}
                     hardcoreMode={hardcoreMode}
                     signalStrength={signalStrength}
@@ -283,25 +400,26 @@ export const GameMap: React.FC = () => {
 
                 {showTarget && gameState === 'PLAYING' && (
                     <>
-                        {currentTarget.area ? (
-                            <Polygon 
-                                positions={currentTarget.area} 
-                                pathOptions={{ color: 'red', fillColor: 'red', fillOpacity: 0.2, weight: 2 }} 
+                        {displayTargetArea ? (
+                            <Polygon
+                                positions={displayTargetArea}
+                                pathOptions={{ color: 'red', fillColor: 'red', fillOpacity: 0.2, weight: 2 }}
                             />
-                        ) : currentTarget.line ? (
-                            <Polyline 
-                                positions={currentTarget.line} 
-                                pathOptions={{ color: 'red', weight: 4 }} 
+                        ) : displayTargetLine ? (
+                            <Polyline
+                                positions={displayTargetLine}
+                                pathOptions={{ color: 'red', weight: 4 }}
                             />
                         ) : (
-                            <Marker position={[currentTarget.lat, currentTarget.lng]} icon={targetIcon} />
+                            <Marker position={displayTargetPos} icon={targetIcon} />
                         )}
                     </>
                 )}
 
                 {gameState === 'PLAYING' && (
                     <Helicopter
-                        setPosition={setHelicopterPos}
+                        initialPosition={activeRegion.center}
+                        onPositionChange={handleHelicopterMove}
                         bounds={activeRegion.bounds}
                         speedScale={activeRegion.proximityScale}
                         wrapLongitude={activeRegion.id === 'world'}
@@ -312,10 +430,3 @@ export const GameMap: React.FC = () => {
         </div>
     );
 };
-
-// Add to Window interface to hold small global temp vars
-declare global {
-    interface Window {
-        _lastTargetName: string;
-    }
-}
